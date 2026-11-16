@@ -203,7 +203,7 @@ public static class VecnaCurseHawkinsBuilder
     }
 
     /// <summary>Flat through the playable area, rising into low hills that fade into fog.</summary>
-    static float TerrainHeight(float x, float z)
+    internal static float TerrainHeight(float x, float z)
     {
         float outsideX = Mathf.Max(0f, Mathf.Abs(x) - (PlayHalfWidth + 2f));
         float outsideZ = Mathf.Max(0f, Mathf.Max(PlayStartZ - 2f - z, z - (PlayEndZ + 2f)));
@@ -456,7 +456,7 @@ public static class VecnaCurseHawkinsBuilder
         return go;
     }
 
-    static Mesh SaveMesh(Mesh mesh, string name)
+    internal static Mesh SaveMesh(Mesh mesh, string name)
     {
         string path = $"{EnvFolder}/{name}.asset";
         mesh.name = name;
@@ -465,7 +465,7 @@ public static class VecnaCurseHawkinsBuilder
         return AssetDatabase.LoadAssetAtPath<Mesh>(path);
     }
 
-    static bool ConfigureModel(string path, Dictionary<string, Material> materials)
+    internal static bool ConfigureModel(string path, Dictionary<string, Material> materials)
     {
         if (!(AssetImporter.GetAtPath(path) is ModelImporter importer))
         {
@@ -485,7 +485,7 @@ public static class VecnaCurseHawkinsBuilder
         return true;
     }
 
-    static Material LitMaterial(string name, string texturePath, int maxSize, Color tint)
+    internal static Material LitMaterial(string name, string texturePath, int maxSize, Color tint)
     {
         Material material = GetMaterial($"{MaterialFolder}/{name}.mat", SimpleLit);
         if (AssetImporter.GetAtPath(texturePath) is TextureImporter importer)
@@ -503,7 +503,7 @@ public static class VecnaCurseHawkinsBuilder
         return material;
     }
 
-    static Material ColourMaterial(string name, Color colour)
+    internal static Material ColourMaterial(string name, Color colour)
     {
         Material material = GetMaterial($"{MaterialFolder}/{name}.mat", SimpleLit);
         material.SetColor("_BaseColor", colour);
@@ -511,7 +511,7 @@ public static class VecnaCurseHawkinsBuilder
         return material;
     }
 
-    static Material UnlitMaterial(string name, Color colour)
+    internal static Material UnlitMaterial(string name, Color colour)
     {
         Material material = GetMaterial($"{MaterialFolder}/{name}.mat", "Universal Render Pipeline/Unlit");
         material.SetColor("_BaseColor", colour);
@@ -520,7 +520,7 @@ public static class VecnaCurseHawkinsBuilder
     }
 
     /// <summary>Soft additive glow on the ground. Additional lights are disabled in the project's URP asset.</summary>
-    static Material LightPoolMaterial()
+    internal static Material LightPoolMaterial()
     {
         if (!File.Exists(PoolTexturePath))
         {
@@ -564,7 +564,7 @@ public static class VecnaCurseHawkinsBuilder
         return material;
     }
 
-    static Material GetMaterial(string path, string shaderName)
+    internal static Material GetMaterial(string path, string shaderName)
     {
         Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (material == null)
@@ -575,7 +575,7 @@ public static class VecnaCurseHawkinsBuilder
         return material;
     }
 
-    static void SetAndroidFormat(TextureImporter importer, int maxSize, TextureImporterFormat format)
+    internal static void SetAndroidFormat(TextureImporter importer, int maxSize, TextureImporterFormat format)
     {
         importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
         {
@@ -587,7 +587,7 @@ public static class VecnaCurseHawkinsBuilder
         });
     }
 
-    static void RemoveRoot(Scene scene, string name)
+    internal static void RemoveRoot(Scene scene, string name)
     {
         foreach (GameObject root in scene.GetRootGameObjects())
         {

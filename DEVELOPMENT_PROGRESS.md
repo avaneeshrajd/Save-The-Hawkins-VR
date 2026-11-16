@@ -133,6 +133,36 @@ Side effect on Part 1: Android overrides were set on textures shared with Hawkin
 
 Not done yet: abandoned cars, bicycles, poles and wires, broken windows, leaves, newspapers, posters, radios, floating particles, red emergency lighting, red lightning, light flicker. Baked lighting not attempted.
 
+### Session 6 (2026-11-16): Milestone 5, Hawkins set dressing (in progress)
+
+Status: **assets generated and scripts compile-checked outside Unity. Builder not yet run in the Editor.**
+
+- Restored work: the project folder had been re-cloned on `main`, which stopped at Milestone 2. Milestones 3 and 4 were on `vecna-curse`.
+  - Switched to `vecna-curse`, fast-forwarded `main` to it, and deleted the local branch.
+  - The owner pushed `main`. From now on, work goes directly on `main`.
+  - Unity re-import changes from the old checkout are kept in `stash@{0}`.
+- UnityMCP is connected only to the Jurassic OW project, so it was not used this session.
+- Created `Tools/Blender/hawkins_dressing.py`, which outputs `Environments/Hawkins/Dressing.fbx`. All meshes are original:
+  - sedan 172 triangles
+  - bicycle 244
+  - telephone pole 68
+  - road barrier 144
+  - red flasher lamp 40
+  - dead-leaf cluster 36
+- Created `Tools/Textures/make_print_textures.py`, which writes original `VC_Poster_Missing.png` and `VC_Newspaper.png`. The names, phone number and silhouette are invented.
+- Created runtime script `Assets/VecnaCurse/Scripts/VFX/EmissiveFlicker.cs`: flicker or pulse of emissive surfaces using MaterialPropertyBlocks. No real lights.
+- Created `VecnaCurseHawkinsDressingBuilder.cs` (menu: `Save The Hawkins > Vecna Curse > Run Milestone 5 Hawkins Dressing Build`). It builds `VC_HawkinsDressing`:
+  - 3 abandoned cars and 2 dropped bicycles.
+  - 7 telephone poles with one combined wire mesh, and missing posters on 4 poles.
+  - 8 newspapers and one combined dead-leaf mesh.
+  - 2 road barriers with blinking red flashers and red ground glow before the Creel House path.
+  - CRT TV and cassette player placed on the sidewalk.
+  - Flicker on streetlights 2 and 4.
+  - World-space ash particles on the XR camera, max 220.
+- Modified `VecnaCurseHawkinsBuilder.cs`: shared helpers made `internal` for reuse. No behaviour change.
+- Dependency: rerunning the Milestone 4 build rebuilds the streetlights and removes their flicker. Run the Milestone 5 build after it.
+- Known risk: thin wires may shimmer in VR with 2x MSAA. Check in headset.
+
 ## Audit findings
 
 ### Tooling
