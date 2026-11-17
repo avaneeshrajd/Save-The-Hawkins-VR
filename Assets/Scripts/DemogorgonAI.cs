@@ -109,6 +109,8 @@ public class DemogorgonAI : MonoBehaviour
     }
 
     /// <summary>EnemySpawner raises this over time so later Demogorgons hunt faster.</summary>
+    public float SpeedMultiplier => speedMultiplier;
+
     public void SetSpeedMultiplier(float multiplier)
     {
         speedMultiplier = Mathf.Max(0.1f, multiplier);

@@ -17,6 +17,7 @@ public class Bullet : MonoBehaviour
         DemogorgonHealth enemy = hit.GetComponentInParent<DemogorgonHealth>();
         if (enemy != null)
         {
+            RunStats.ShotsHit++;
             enemy.TakeDamage(damage);
             if (VRGun.Instance != null) GameFx.Haptic(VRGun.Instance.HandNode, 0.25f, 0.03f); // hit confirm
             Destroy(gameObject);

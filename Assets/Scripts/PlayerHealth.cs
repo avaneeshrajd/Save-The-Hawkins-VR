@@ -59,6 +59,7 @@ public class PlayerHealth : MonoBehaviour
     {
         if (IsDead || Time.timeScale == 0f || TrailerDirector.Active) return;
         currentHealth -= damage;
+        RunStats.DamageTaken += damage;
         lastHitTime = Time.time;
 
         if (currentHealth < 0)

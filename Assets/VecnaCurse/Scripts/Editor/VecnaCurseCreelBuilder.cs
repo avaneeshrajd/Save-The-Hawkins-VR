@@ -18,11 +18,6 @@ public static class VecnaCurseCreelBuilder
     const string SceneInstanceName = "VC_CreelHouse_Exterior";
     const string VecnaSceneGuid = "1a6c1a3dc077547c782db1ad2f309ed5";
 
-    // Main walls measured in Blender: the wall runs back from the door marker.
-    const float BodyWidth = 12.4f;
-    const float BodyDepth = 9.8f;
-    const float BodyHeight = 15.9f;
-
     static readonly Vector3 ScenePosition = new Vector3(0f, 0f, 138f);
     static readonly float[] LodTransitions = { 0.4f, 0.15f, 0.03f };
 
@@ -159,9 +154,8 @@ public static class VecnaCurseCreelBuilder
             lodGroup.SetLODs(lods);
 
             Vector3 door = marker.position;
-            var body = root.AddComponent<BoxCollider>();
-            body.center = new Vector3(door.x, BodyHeight * 0.5f, door.z + BodyDepth * 0.5f);
-            body.size = new Vector3(BodyWidth, BodyHeight, BodyDepth);
+            // Walkable porch colliders and facade vines (Milestone 6).
+            VecnaCurseCreelGroundsBuilder.DecorateHouse(root);
 
             Bounds bounds = lods[0].renderers[0].bounds;
             Debug.Log($"[VecnaCurse] CreelHouse:{summary} triangles; size {bounds.size:F2}; " +

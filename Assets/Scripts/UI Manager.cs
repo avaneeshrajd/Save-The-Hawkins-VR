@@ -112,5 +112,6 @@ public class UIManager : MonoBehaviour
         scoreText3.text = $"{_currentDeathScore}\n<size=55%>TIME {ScoreSystem.FormatTime(time)}\n" +
                           (newBest ? "<color=#FFD91A>NEW BEST!</color>" : $"BEST {ScoreSystem.BestScore}") +
                           $"  LONGEST {ScoreSystem.FormatTime(ScoreSystem.BestTime)}</size>";
+        GameHUD.ShowRunStats(time);
     }
 }

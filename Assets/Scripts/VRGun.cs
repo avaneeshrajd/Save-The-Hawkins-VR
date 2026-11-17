@@ -372,6 +372,7 @@ public class VRGun : MonoBehaviour
 
     void Shoot()
     {
+        RunStats.ShotsFired++;
         GameObject bullet = Instantiate(bulletPrefab, firePoint.position, firePoint.rotation);
 
         // Bullets must not bounce off the rifle's own collider (that sent shots off target).

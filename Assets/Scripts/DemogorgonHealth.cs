@@ -139,6 +139,7 @@ public class DemogorgonHealth : MonoBehaviour
     void Die()
     {
         IsDead = true;
+        RunStats.Kill(TryGetComponent(out EnemyVoice v) ? v.type : DemogorgonType.Normal);
         ScoreSystem.AddKill(deathScore);
         Pickup.TryDrop(transform.position + Vector3.up * 1.2f, dropChance);
         Died?.Invoke(this);

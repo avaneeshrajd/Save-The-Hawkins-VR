@@ -86,6 +86,12 @@ public class PounceBehaviour : MonoBehaviour
         ai.Suspended = true;
         var agent = ai.Agent;
         agent.isStopped = true;
+        // Audio tell: screech, short crouch, then leap (fair warning in VR).
+        if (TryGetComponent(out EnemyVoice voice)) voice.Warn();
+        yield return new WaitForSeconds(forced ? 0.15f : 0.35f);
+        if (this == null || GetComponent<DemogorgonHealth>().IsDead) { if (ai != null) ai.Suspended = false; yield break; }
+        Vector3 toNow = ai.Player.position - transform.position; toNow.y = 0f;
+        if (toNow.sqrMagnitude > 0.01f) { dir = toNow.normalized; dist = Mathf.Min(toNow.magnitude, MaxRange); }
         agent.updatePosition = false;
         if (!ai.PlayAnim(leapAnim, 0.05f) && TryGetComponent(out Animator anim)) anim.SetTrigger("Attack");
         GameFx.Play3D(DemogorgonAI.AttackClip, transform.position, 1f, slam ? 0.7f : 1.3f);

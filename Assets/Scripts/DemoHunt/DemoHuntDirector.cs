@@ -51,6 +51,7 @@ public class DemoHuntDirector : MonoBehaviour
     IEnumerator Start()
     {
         ScoreSystem.ResetRun();
+        RunStats.Reset();
         DemogorgonAI.AttackClip = attackClip;
         cam = Camera.main != null ? Camera.main.transform : null;
         GameHUD.PanelSprite = panelSprite;
@@ -71,8 +72,9 @@ public class DemoHuntDirector : MonoBehaviour
 
         levelStartTime = Time.time;
         LevelStarted = true;
+        CityEvents.Create(spawner, heartbeatClip);
         GameHUD.Radio("This is Hawkins Lab. The Upside Down is breaking through!");
-        GameHUD.Radio($"Gate 1 is open at {GatePlaceNames[0]}. Follow the red beam and SHOOT it to break the seal!");
+        GameHUD.Radio($"Gate 1 is open at {GatePlaceNames[0]}. Follow the red beam, SHOOT the seal, then hold the gate until it closes!");
     }
 
     // "1|" = done, "0|" = open, "B|" = bonus line (see GameHUD.ShowTaskBoard).
@@ -82,7 +84,7 @@ public class DemoHuntDirector : MonoBehaviour
         bool gatesDone = sealedCount >= total;
         return new[]
         {
-            (gatesDone ? "1|" : "0|") + $"Break the gate seals in order  ({sealedCount}/{total})",
+            (gatesDone ? "1|" : "0|") + $"Break each gate seal, then HOLD it  ({sealedCount}/{total})",
             "0|Survive the Demogorgon waves",
             (bossDefeated ? "1|" : "0|") + "Defeat the Alpha Demogorgon",
             "B|BONUS: chain kills for combos, grab pickups, use your sword",
@@ -198,7 +200,7 @@ public class DemoHuntDirector : MonoBehaviour
     {
         sealedCount++;
         ScoreSystem.AddKill(50);
-        GameHUD.ShowBanner($"GATE {sealedCount} SEALED", $"{sealedCount}/{TotalGates}");
+        GameHUD.ShowBanner($"GATE {sealedCount} SEALED", $"{sealedCount}/{TotalGates}   " + (RunStats.GateStars.Count > 0 ? RunStats.Stars(RunStats.GateStars[RunStats.GateStars.Count - 1]) : ""));
         if (sealedCount < TotalGates)
         {
             // Next gate tears open.

@@ -18,6 +18,7 @@ public static class ScoreSystem
     {
         combo = Time.time - lastKillTime <= ComboWindow ? combo + 1 : 1;
         lastKillTime = Time.time;
+        RunStats.BestCombo = Mathf.Max(RunStats.BestCombo, Mathf.Clamp(combo, 1, MaxMultiplier));
         int points = basePoints * Multiplier;
         if (UIManager.Instance != null) UIManager.Instance.EnemyDie(points);
         return points;

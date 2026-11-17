@@ -12,6 +12,10 @@ public class UpsideDownGate : MonoBehaviour
     public float maxHealth = 600f;
     public event Action<UpsideDownGate> Sealed;
     public bool IsSealed { get; private set; }
+    /// <summary>Seal broken, player must hold the area while it closes.</summary>
+    public bool Defending { get; private set; }
+    public float defendTime = 25f;   // seconds the player must hold the gate
+    public float defendRadius = 12f; // progress only while the player is this close
     public int Index { get; set; }
 
     float health;
@@ -19,6 +23,7 @@ public class UpsideDownGate : MonoBehaviour
     TextMeshPro label;
     Light glow;
     Vector3 visualScale;
+    float openedAt;
 
     public static UpsideDownGate Create(Vector3 pos, GameObject portalTemplate, float hp, int index)
     {
@@ -34,6 +39,7 @@ public class UpsideDownGate : MonoBehaviour
     void Build(GameObject template)
     {
         health = maxHealth;
+        openedAt = Time.time;
         cam = Camera.main != null ? Camera.main.transform : null;
 
         if (template != null)
@@ -85,16 +91,52 @@ public class UpsideDownGate : MonoBehaviour
         if (IsSealed) return;
         health -= dmg;
         GameFx.Haptic(VRGun.Instance != null ? VRGun.Instance.HandNode : UnityEngine.XR.XRNode.RightHand, 0.2f, 0.04f);
-        if (health <= 0f) StartCoroutine(Seal());
-        else UpdateLabel();
+        if (health <= 0f && !Defending) StartCoroutine(Defend());
+        else if (!Defending) UpdateLabel();
     }
 
     void UpdateLabel() => label.text = $"GATE {Index + 1}\n<size=60%>SEAL {Mathf.RoundToInt((1f - health / maxHealth) * 100f)}%  - SHOOT IT!</size>";
 
+    // Defense phase: the gate fights back. Waves pour out while the seal closes;
+    // progress only counts while the player stays near the gate.
+    IEnumerator Defend()
+    {
+        Defending = true;
+        GetComponent<Collider>().enabled = false;
+        GameFx.Play3D(GameFx.Boom, transform.position, 1f, 0.5f, 80f);
+        GameHUD.ShowBanner("HOLD THE GATE!", $"Stay within {defendRadius:0} m while it seals", 3f);
+        GameHUD.Radio("The seal is closing - hold your ground until it shuts!");
+        float progress = 0f, nextSpawn = 1f, dmgAtStart = RunStats.DamageTaken;
+        while (progress < defendTime)
+        {
+            float dist = cam != null ? Vector3.Distance(new Vector3(cam.position.x, transform.position.y, cam.position.z), transform.position) : 0f;
+            bool inside = dist <= defendRadius;
+            if (inside) progress += Time.deltaTime;
+            int pct = Mathf.RoundToInt(progress / defendTime * 100f);
+            label.text = inside
+                ? $"GATE {Index + 1}\n<size=60%>SEALING {pct}%  - HOLD!</size>"
+                : $"GATE {Index + 1}\n<size=60%><color=#FFD24A>GET BACK TO THE GATE! {pct}%</color></size>";
+            nextSpawn -= Time.deltaTime;
+            if (nextSpawn <= 0f && EnemySpawner.Instance != null && DemogorgonAI.AliveCount < 9)
+            {
+                Vector2 r = UnityEngine.Random.insideUnitCircle.normalized * UnityEngine.Random.Range(7f, 11f);
+                if (UnityEngine.AI.NavMesh.SamplePosition(transform.position + new Vector3(r.x, 0f, r.y), out var hit, 4f, UnityEngine.AI.NavMesh.AllAreas))
+                {
+                    var type = UnityEngine.Random.value < 0.4f ? DemogorgonType.Runner : DemogorgonType.Normal;
+                    EnemySpawner.Instance.SpawnAt(hit.position, type, true, 1f);
+                }
+                nextSpawn = Mathf.Lerp(3.2f, 1.6f, progress / defendTime); // faster as it closes
+            }
+            yield return null;
+        }
+        Defending = false;
+        RunStats.RateGate(Time.time - openedAt, RunStats.DamageTaken - dmgAtStart);
+        yield return Seal();
+    }
+
     IEnumerator Seal()
     {
         IsSealed = true;
-        GetComponent<Collider>().enabled = false;
         label.text = $"GATE {Index + 1}\n<size=60%><color=#7CFF7C>SEALED</color></size>";
         GameFx.Burst(transform.position + Vector3.up, 24, 6f, 1.2f, Color.white, new Color(1f, 0.3f, 0.2f));
         GameFx.Play3D(GameFx.Boom, transform.position, 1f, 0.7f, 80f);

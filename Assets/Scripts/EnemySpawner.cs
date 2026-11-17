@@ -153,6 +153,7 @@ public class EnemySpawner : MonoBehaviour
         GameObject demo = Instantiate(demoPrefab, pos, rot);
         demo.SetActive(false);
         EnemyVariants.Apply(demo, type, speedMul);
+        EnemyVoice.Attach(demo, type);
         demo.SetActive(true);
         // Slow types climb out of the portal; fast ones burst out already running.
         bool fast = type == DemogorgonType.Runner || type == DemogorgonType.Pouncer;
@@ -201,6 +202,7 @@ public class EnemySpawner : MonoBehaviour
         GameObject demo = Instantiate(demoPrefab, pos, Quaternion.LookRotation(look));
         demo.SetActive(false);
         EnemyVariants.Apply(demo, type, Mathf.Lerp(1.1f, maxSpeedMultiplier, Difficulty));
+        EnemyVoice.Attach(demo, type);
         demo.SetActive(true);
         if (demo.TryGetComponent(out PounceBehaviour pounce)) pounce.LeapSoon(0.4f);
         else if (demo.TryGetComponent(out DemogorgonAI ai)) ai.PlayAnim("Jump", 0f);
@@ -219,6 +221,7 @@ public class EnemySpawner : MonoBehaviour
         GameObject demo = Instantiate(demoPrefab, pos, look.sqrMagnitude > 0.01f ? Quaternion.LookRotation(look) : Quaternion.identity);
         demo.SetActive(false);
         EnemyVariants.Apply(demo, type, speedMul);
+        EnemyVoice.Attach(demo, type);
         demo.SetActive(true);
         if (emerge && demo.TryGetComponent(out DemogorgonAI ai)) ai.Emerge();
         SpawnPortal(pos, type == DemogorgonType.Boss ? 2.5f : 1f);
@@ -237,6 +240,7 @@ public class EnemySpawner : MonoBehaviour
                 GameObject demo = Instantiate(demoPrefab, hit.position, Quaternion.identity);
                 demo.SetActive(false);
                 EnemyVariants.Apply(demo, DemogorgonType.Boss, 1f);
+                EnemyVoice.Attach(demo, DemogorgonType.Boss);
                 demo.SetActive(true);
                 h = demo.GetComponent<DemogorgonHealth>();
             }

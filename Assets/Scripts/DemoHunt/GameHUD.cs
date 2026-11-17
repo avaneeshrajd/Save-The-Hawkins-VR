@@ -224,6 +224,74 @@ public class GameHUD : MonoBehaviour
         Destroy(root);
     }
 
+    /// <summary>End-of-run stats board, beside the result panel. Static (no coroutine) so it
+    /// works while the game is paused (timeScale 0) on the win screen.</summary>
+    public static void ShowRunStats(float seconds)
+    {
+        if (Instance == null) Create();
+        var old = GameObject.Find("Run Stats Board");
+        if (old != null) Destroy(old);
+        ResolvePanelStyle();
+        var root = new GameObject("Run Stats Board", typeof(RectTransform));
+        var canvas = root.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.WorldSpace;
+        canvas.sortingOrder = 40;
+        var rt = (RectTransform)root.transform;
+        rt.sizeDelta = new Vector2(3850f, 2800f);
+        rt.localScale = Vector3.one * 0.00042f; // ~1.6 m wide
+
+        var bg = UI<UnityEngine.UI.Image>("BG Img", rt, Vector2.zero, new Vector2(3850f, 2800f));
+        if (PanelSprite != null) bg.sprite = PanelSprite; else bg.color = new Color(0.05f, 0.02f, 0.02f, 0.92f);
+        var head = UI<TextMeshProUGUI>("Title", rt, new Vector2(0f, 820f), new Vector2(2900f, 300f));
+        StyleText(head, 240f, new Color(1f, 0.19215687f, 0.19215687f), FontStyles.Bold, TextAlignmentOptions.Center);
+        SingleLine(head, 120f, 240f);
+        head.text = "RUN STATS";
+
+        RunStats.Kills.TryGetValue(DemogorgonType.Normal, out int normal);
+        RunStats.Kills.TryGetValue(DemogorgonType.Runner, out int runner);
+        RunStats.Kills.TryGetValue(DemogorgonType.Pouncer, out int pouncer);
+        RunStats.Kills.TryGetValue(DemogorgonType.Brute, out int brute);
+        RunStats.Kills.TryGetValue(DemogorgonType.Boss, out int boss);
+        string gates = "";
+        for (int i = 0; i < 3; i++) gates += (i < RunStats.GateStars.Count ? RunStats.Stars(RunStats.GateStars[i]) : "---") + (i < 2 ? "   " : "");
+        var rows = new (string label, string value)[]
+        {
+            ("Time", ScoreSystem.FormatTime(seconds)),
+            ("Demogorgons killed", RunStats.TotalKills.ToString()),
+            ("Normal / Runner / Pouncer / Brute", $"{normal} / {runner} / {pouncer} / {brute}"),
+            ("Alpha defeated", boss > 0 ? "YES" : "NO"),
+            ("Accuracy", $"{RunStats.Accuracy}%  ({RunStats.ShotsHit}/{RunStats.ShotsFired})"),
+            ("Sword kills", RunStats.SwordKills.ToString()),
+            ("Best combo", $"x{RunStats.BestCombo}"),
+            ("Gates (stars)", gates),
+        };
+        Color label = new Color(0.9433962f, 0.91224635f, 0.91224635f), value = new Color(1f, 0.82f, 0.3f);
+        float y = 520f;
+        foreach (var r in rows)
+        {
+            var l = UI<TextMeshProUGUI>("Label", rt, new Vector2(-700f, y), new Vector2(1900f, 180f));
+            StyleText(l, 105f, label, FontStyles.Normal, TextAlignmentOptions.Left);
+            SingleLine(l, 60f, 105f);
+            l.text = r.label;
+            var v = UI<TextMeshProUGUI>("Value", rt, new Vector2(1000f, y), new Vector2(1300f, 180f));
+            StyleText(v, 105f, value, FontStyles.Bold, TextAlignmentOptions.Right);
+            SingleLine(v, 60f, 105f);
+            v.text = r.value;
+            y -= 185f;
+        }
+
+        // Left of the result panel, angled toward the player.
+        Instance.PlaceInFront(rt, 2.4f, 0.1f, true);
+        Transform cam = Camera.main != null ? Camera.main.transform : null;
+        if (cam != null)
+        {
+            Vector3 flat = cam.forward; flat.y = 0f; flat.Normalize();
+            Vector3 left = Vector3.Cross(flat, Vector3.up).normalized; // left of view
+            rt.position = cam.position + flat * 2.2f + left * 1.75f + Vector3.up * (rt.position.y - cam.position.y);
+            rt.rotation = Quaternion.LookRotation(rt.position - cam.position - Vector3.up * (rt.position.y - cam.position.y), Vector3.up);
+        }
+    }
+
     // Falls back to the sprites/font the scene's own menu panels already use,
     // so the task board matches even if the Director fields are not wired.
     static void ResolvePanelStyle()

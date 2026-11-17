@@ -118,7 +118,9 @@ public class SwordMelee : MonoBehaviour
 
         if (enemy != null)
         {
+            RunStats.SwordHitting = true;
             enemy.TakeDamage(Damage * Mathf.Clamp(speed / 3f, 1f, 2f));
+            RunStats.SwordHitting = false;
             if (enemy.TryGetComponent(out DemogorgonAI ai)) ai.Stun(0.4f);
         }
         else bat.Hit();
