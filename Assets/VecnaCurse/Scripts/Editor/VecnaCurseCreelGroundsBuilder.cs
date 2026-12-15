@@ -3,7 +3,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using H = VecnaCurseHawkinsBuilder;
+using HB = VecnaCurseHawkinsBuilder;
 
 /// <summary>
 /// Milestone 6: Creel House grounds and a walkable porch.
@@ -71,7 +71,7 @@ public static class VecnaCurseCreelGroundsBuilder
         }
 
         Scene scene = EditorSceneManager.OpenScene(AssetDatabase.GUIDToAssetPath(VecnaSceneGuid), OpenSceneMode.Single);
-        H.RemoveRoot(scene, RootName);
+        HB.RemoveRoot(scene, RootName);
         var root = new GameObject(RootName);
         SceneManager.MoveGameObjectToScene(root, scene);
 
@@ -88,7 +88,7 @@ public static class VecnaCurseCreelGroundsBuilder
 
     static Dictionary<string, Mesh> LoadMeshes()
     {
-        if (!H.ConfigureModel(GroundsModelPath, new Dictionary<string, Material>())) return null;
+        if (!HB.ConfigureModel(GroundsModelPath, new Dictionary<string, Material>())) return null;
 
         var meshes = new Dictionary<string, Mesh>();
         foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(GroundsModelPath))
@@ -179,7 +179,7 @@ public static class VecnaCurseCreelGroundsBuilder
 
     static Material VineMaterial()
     {
-        Material material = H.ColourMaterial("VC_Creel_VineFlesh", new Color(0.16f, 0.035f, 0.04f));
+        Material material = HB.ColourMaterial("VC_Creel_VineFlesh", new Color(0.16f, 0.035f, 0.04f));
         material.SetColor("_EmissionColor", new Color(0.22f, 0.015f, 0.02f));
         material.EnableKeyword("_EMISSION");
         material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
@@ -200,7 +200,7 @@ public static class VecnaCurseCreelGroundsBuilder
         AddFenceRun(segments, meshes["FenceSegment"], new Vector3(l, 0f, LotFrontZ), new Vector3(l, 0f, LotBackZ));
         AddFenceRun(segments, meshes["FenceSegment"], new Vector3(l, 0f, LotBackZ), new Vector3(-l, 0f, LotBackZ));
         AddFenceRun(segments, meshes["FenceSegment"], new Vector3(-l, 0f, LotBackZ), new Vector3(-l, 0f, LotFrontZ));
-        AddCombined(group, "VC_FenceBars", segments, "VC_Creel_FenceIron", H.ColourMaterial("VC_Creel_FenceIron", new Color(0.035f, 0.035f, 0.04f)));
+        AddCombined(group, "VC_FenceBars", segments, "VC_Creel_FenceIron", HB.ColourMaterial("VC_Creel_FenceIron", new Color(0.035f, 0.035f, 0.04f)));
 
         var pillars = new List<CombineInstance>();
         foreach (Vector3 p in new[]
@@ -212,7 +212,7 @@ public static class VecnaCurseCreelGroundsBuilder
         {
             pillars.Add(new CombineInstance { mesh = meshes["FencePillar"], transform = Matrix4x4.Translate(p) });
         }
-        AddCombined(group, "VC_FencePillars", pillars, "VC_Creel_PillarStone", H.ColourMaterial("VC_Creel_PillarStone", new Color(0.22f, 0.21f, 0.2f)));
+        AddCombined(group, "VC_FencePillars", pillars, "VC_Creel_PillarStone", HB.ColourMaterial("VC_Creel_PillarStone", new Color(0.22f, 0.21f, 0.2f)));
 
         // Invisible walls along each run.
         float frontLength = l - GateHalfWidth;
@@ -260,8 +260,8 @@ public static class VecnaCurseCreelGroundsBuilder
                 grass.Add(new CombineInstance { mesh = meshes["GrassClump"], transform = trs });
         }
 
-        AddCombined(group, "VC_DeadShrubs", shrubs, "VC_Creel_ShrubTwig", H.ColourMaterial("VC_Creel_ShrubTwig", new Color(0.09f, 0.07f, 0.05f)));
-        AddCombined(group, "VC_DryGrass", grass, "VC_Creel_DryGrass", H.ColourMaterial("VC_Creel_DryGrass", new Color(0.36f, 0.3f, 0.17f)));
+        AddCombined(group, "VC_DeadShrubs", shrubs, "VC_Creel_ShrubTwig", HB.ColourMaterial("VC_Creel_ShrubTwig", new Color(0.09f, 0.07f, 0.05f)));
+        AddCombined(group, "VC_DryGrass", grass, "VC_Creel_DryGrass", HB.ColourMaterial("VC_Creel_DryGrass", new Color(0.36f, 0.3f, 0.17f)));
     }
 
     /// <summary>Lot ground that is not under the house, porch, stairs or the path to them.</summary>
@@ -299,8 +299,8 @@ public static class VecnaCurseCreelGroundsBuilder
     {
         Transform field = Group(parent, "VC_FloatingDebris");
         field.gameObject.AddComponent<FloatingDebrisField>();
-        Material wood = H.ColourMaterial("VC_Creel_RottenWood", new Color(0.13f, 0.09f, 0.06f));
-        Material rock = H.ColourMaterial("VC_Creel_DebrisRock", new Color(0.15f, 0.13f, 0.13f));
+        Material wood = HB.ColourMaterial("VC_Creel_RottenWood", new Color(0.13f, 0.09f, 0.06f));
+        Material rock = HB.ColourMaterial("VC_Creel_DebrisRock", new Color(0.15f, 0.13f, 0.13f));
         var random = new System.Random(13);
         Vector3[] spots =
         {
@@ -329,7 +329,7 @@ public static class VecnaCurseCreelGroundsBuilder
         var mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
         mesh.CombineMeshes(parts.ToArray(), true, true);
         mesh.RecalculateBounds();
-        Mesh saved = H.SaveMesh(mesh, meshName + "Mesh");
+        Mesh saved = HB.SaveMesh(mesh, meshName + "Mesh");
 
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);

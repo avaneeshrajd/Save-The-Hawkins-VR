@@ -1,7 +1,7 @@
 # Vecna's Curse (Part 2): Development Progress
 
 Overall estimated progress: **about 30%** (environment foundation through Creel House grounds; no gameplay built).
-Current phase: **Phase 2. Milestones 1 to 6 done. Waiting for approval of Milestone 7.**
+Current phase: **Phase 2. Milestones 1 to 10 built; the owner tested 8 to 10 in VR. Next: the game flow redesign (Session 10 plan), starting with the game entry cutscene.**
 
 ## Session log
 
@@ -195,6 +195,160 @@ Testing performed:
 
 Not done: door entry and interior (Milestone 7), red lightning and ground mist (VFX phase), broken window glass.
 
+### Session 8 (2026-12-15): Milestone 7, Creel House interior
+
+Status: **code and kit written. Both assemblies compile with Unity's Roslyn outside the editor. The builder has not been run in Unity yet, and nothing was tested in Play Mode or in a headset.** The Unity MCP server is set up only for the old project path (`~/Desktop/Unity/Save The Hawkins`), so this session had no editor access.
+
+- Compile break found: the uncommitted `com.xorin.brain` package (git URL `lysto-gg/xorin-dist`, not from this project) ships `Xorin.Editor.dll`. That DLL defines a global type `H`, which broke `using H = VecnaCurseHawkinsBuilder;` with `CS0576`. The alias is now `HB` in `VecnaCurseCreelGroundsBuilder.cs` and `VecnaCurseHawkinsDressingBuilder.cs`. The package itself was left in place, pending the owner's decision.
+- Kit: `Tools/Blender/creel_interior.py` writes `Assets/VecnaCurse/Environments/CreelHouse/CreelInterior.fbx` (21 modules, 4,132 triangles), all original:
+  - walls (plain, door, window), floor and ceiling tiles
+  - stairs, front door leaf, vine mass
+  - sofa, armchair, coffee table, side table, fireplace with embers, dining table and chair, sideboard, chandelier, floor lamp, rug, mirror, picture frame
+  - an `AxisMarker` the builder uses to detect and correct the FBX axis conversion
+- Builder: `VecnaCurseCreelInteriorBuilder.cs` (menu: `Save The Hawkins > Vecna Curse > Run Milestone 7 Creel Interior Build`) builds `VC_CreelInterior`:
+  - The set stands at world (400, 0, 0), beyond the 200 m far clip from the street, so only one side is drawn.
+  - Rooms on a 2 m grid: foyer 6 x 8 m with stairs, living room 8 x 8 m, dining room 6 x 8 m, hall 2 x 8 m. Ceilings are 3.2 m.
+  - Walls are placed per segment and merged into one mesh per material. There is a box collider per wall, floor and furniture piece.
+  - The stairs are blocked by vines and a collider; the upper floor comes later.
+  - Props from Milestone 2: grandfather clock, flashlight, CRT TV, cassette player, wall clock, and the locked door at the hall end.
+  - Generated textures: `VC_Int_Wallpaper.png` and `VC_Int_FloorPlanks.png` (256 px, ASTC 6x6).
+  - No real lights: additive light pools under the chandeliers, the lamp, the fireplace and each window. The embers smoulder and the bulbs flicker.
+  - Door transition: `VC_Portal_FrontDoorOutside` (porch, in front of the door bay) and `VC_Portal_FrontDoorInside` (foyer). Walking into one fades to black, moves the rig and fades back in.
+- New runtime scripts:
+  - `Scripts/Core/VCScreenFader.cs`: a camera-attached quad fade that works in XR.
+  - `Scripts/Core/VCDoorPortal.cs`: a trigger that moves the rig so the head lands at the destination, with the CharacterController paused during the move.
+- `EmissiveFlicker.cs`: added a `Smoulder` pattern (smooth noise), appended to the enum so existing serialized values keep their meaning.
+- Checked: a Blender layout preview, made from the same tables as the builder (top-down plus 4 eye-level views), shows walls, openings and furniture in place.
+
+To test:
+1. Focus Unity and wait for compile; check the Console has no errors.
+2. Run the Milestone 7 menu item. Check the Console shows `Interior kit loaded` and `Interior stats`.
+3. In Play Mode, walk up the porch into the front door. Expect a fade, then arrival in the foyer facing the hall. Walk back into the front door to return to the porch.
+4. Check: the orientation of the downloaded props (clock, TV, wall clock, locked door), the ambient-only interior brightness, and the fade in the headset.
+
+Follow-up (same day): the owner ran the builder and found no floors or walls inside the house. The cause: the builder switched each combined mesh to 16-bit indices after combining, and that dropped every triangle. The saved meshes had 1,268 or more vertices but `indexCount: 0`. The fix picks the index format before combining and logs an error if a combined mesh is empty. The builder must be run again. The log also reported 51,959 triangles, almost all from the downloaded props; this needs checking after the rerun.
+
+Known gaps: the props' front sides are unverified; the interior uses the scene's flat ambient only; there is no door sound yet; the trigger fires on walk-in, without a button press.
+
+### Session 9 (2026-12-15): Milestones 8, 9 and 10
+
+Status: **code and kits written, and both assemblies compile with Unity's Roslyn outside the editor. No builder has been run in Unity, and nothing was tested in Play Mode or in a headset.** As in Session 8, there was no editor access. The owner asked for all three milestones in one session.
+
+Milestone 10 was not defined before. It was set to the Creel House rooms the brief lists that were still missing: Clock Room, Bedroom, Basement and Secret Memory Room.
+
+- New kit `Tools/Blender/vecna_realms.py` writes `Assets/VecnaCurse/Environments/Realms/RealmsKit.fbx` (16 modules, 8,536 triangles), all original:
+  - giant dead trees (two variants), a root arch, creeping vines
+  - floating rock platforms (arena radius 14, small radius 5), a root bridge and a broken plank bridge
+  - rift gate, clock face, glowing veins, glowing ground cracks, pedestal, debris rocks and plank
+- `creel_interior.py` gained a bed, wardrobe, crate, shelf and furnace (kit now 4,984 triangles).
+- New shared editor code `VecnaCurseRealmKit.cs`:
+  - kit loading with the axis check, mesh merging, generated skies, atmosphere zones, rift gates and portals
+  - `LinkRealms`, which every build runs at the end: it connects the portals between areas by name, and records the street's sky, fog and light as `VC_Atmosphere_Hawkins` the first time
+  - menu `Run Milestones 8, 9 and 10 (all three)`
+  - Play Mode menu `Test Jump (Play Mode)` for Hawkins street, Creel foyer, memory room, Upside Down and Mindscape
+- New runtime script `Scripts/Core/VCAtmosphereZone.cs`: skybox, flat ambient, linear fog, key light and ash settings for one area. `VCDoorPortal` gained an optional `atmosphere` field, applied while the view is black.
+- Milestone 8, `VecnaCurseUpsideDownBuilder.cs` (menu `Run Milestone 8 Upside Down Build`), builds `VC_UpsideDown` at world (0, 0, -700):
+  - a corrupted copy of the Hawkins street: houses, dead streetlights, dead trees and the Creel House, with darker red copies of their materials in `Materials/UpsideDown`
+  - ash ground with a ravine at z 60, crossed by the broken plank bridge (invisible rails, edge walls, and a fall catcher back to the north end)
+  - giant trees, root arches over the road, vines, pulsing cracks and 24 floating debris pieces
+  - a generated red storm sky (`Textures/VC_Sky_UpsideDown.png`), red fog from 3 to 70 m, and heavier grey ash
+  - the arrival point by the Creel House, a return gate beside it, the rift to the Mindscape at the far end of the street, and a vine cocoon marking the trapped victim (`VC_VictimSpot`)
+- Milestone 9, `VecnaCurseMindscapeBuilder.cs` (menu `Run Milestone 9 Mindscape Build`), builds `VC_Mindscape` at world (-700, 0, 0):
+  - the boss arena with three anchor pedestals (`VC_EnergyAnchor_1..3`) and `VC_BossSpawn`
+  - the arrival island, joined to the arena by an 18 m root bridge
+  - roots rising out of the void, upside-down hanging trees, distant islands, and floating Creel House fragments made from interior kit pieces
+  - 10 suspended clocks and 26 floating rocks
+  - a generated red-veined void sky (`Textures/VC_Sky_Mindscape.png`), dark red fog from 18 to 150 m, and red embers
+  - the exit rift on the arena (open for testing; Phase 3 should keep it shut until Vecna falls), and a fall catcher at y -45 back to the island
+- Milestone 10, `VecnaCurseCreelInteriorBuilder.cs` (new menu `Run Milestone 10 Creel Rooms Build`; the Milestone 7 menu runs the same build):
+  - Rooms now have a floor height and a material theme. Basement walls and floors become stone and concrete; the memory room walls turn dark red.
+  - Clock Room (off the hall): a large clock face on the back wall for the future puzzle, four wall clocks, a workbench and veins.
+  - Bedroom (off the hall): bed, nightstands, wardrobe, lamp, mirror and vines.
+  - Basement (floor at y -4): reached through a closed door in the hall with a fade (`VC_Portal_BasementDown` and `VC_Portal_BasementUp`). It has a furnace, shelves, crates and a workbench.
+  - Secret Memory Room (off the basement): a pedestal for a memory fragment, glowing veins, and the rift gate `VC_Portal_MemoryGate` to the Upside Down.
+  - Closed doors now get a kit door leaf automatically, except the locked door at the hall end.
+- Checked outside Unity:
+  - Both kits export, and both AxisMarkers come back at the expected place.
+  - A Blender preview built from the builder's own room and furniture tables shows all four new rooms laid out correctly.
+  - The XR rig has XRI's GravityProvider, so the fall catchers can work.
+
+Area connections: Hawkins front door to the foyer; hall to the basement to the memory room; memory gate to the Upside Down (arrival by the Creel House); Upside Down return gate to the memory room; Upside Down rift to the Mindscape island; Mindscape exit rift back to the Upside Down rift.
+
+To test:
+1. Focus Unity and wait for the compile and the FBX imports; check the Console has no errors.
+2. Run `Save The Hawkins > Vecna Curse > Run Milestones 8, 9 and 10 (all three)`. Check the Console for the three `build finished` lines, the stats lines, and no `has no triangles` or `is not connected yet` messages.
+3. In Play Mode, use `Test Jump (Play Mode)` to visit each area, or walk the full route from the street.
+4. Check:
+   - Sky and fog change at each rift.
+   - The ravine walls and bridge rails hold, and falling off the Mindscape edge returns you to the island.
+   - Read the triangle and draw counts in the Stats window, in particular for the corrupted Creel House copy.
+
+Known gaps:
+- Red lightning and portal VFX belong to the VFX phase.
+- All gates are open; the puzzle and boss gating belong to Phase 3.
+- Mindscape memory anchors for Chapter 4 are not placed yet.
+- The Upside Down vine masses on the houses are placed by estimate, without the house facade measured.
+- The props' front sides are still unverified.
+
+### Session 10 (2026-12-15): Game flow redesign plan (no code)
+
+Result: the owner tested Milestones 8 to 10 in VR and asked about the two Upside Down gates. The explanation:
+- `VC_Portal_MemoryGate` takes the player from the Creel House into the Upside Down.
+- `VC_Portal_UD_Rift`, past the bridge, takes the player into the Mindscape.
+
+The owner then approved a new game flow. Work on it starts in the next session, one step at a time, with approval after each step.
+
+Owner decisions:
+- Demo Hunt and MindFlyer Survival are removed from the player flow for now. Vecna's Curse is the only chapter.
+- Start goes straight to the Vecna's Curse entry cutscene, then into the Vecna Curse scene.
+- The story intro is made of text and images, not video and not 360. The owner provides the story text and images.
+
+New flow:
+1. **Game entry cutscene.** The story intro plays on first launch only (tracked with a saved flag) and can be skipped by holding a button. It is made of text and image panels.
+2. **New Home scene: a 1986 teen bedroom at night.** A glowing CRT TV shows the game title, and its screen is the menu panel: Start, Guide, Settings. Christmas lights flicker on the wall, and red lightning shows through the window. The Guide shows controls and the goal on a notice board. Settings covers volume, snap or smooth turn, comfort vignette and Replay Intro. VHS tapes for mode selection are a later, optional upgrade.
+3. **Vecna's Curse entry cutscene.** A "Welcome to Hawkins, 1986" sequence plays, then the player spawns on the street.
+4. **Sunny Hawkins, then the curse.** Hawkins starts as a bright day with birds, a soft breeze and nothing creepy. The clocks start chiming inside the Creel House. When the player leaves the house or passes through the Memory gate, the sky turns to the red storm. This needs a day atmosphere zone with a day sky, built on `VCAtmosphereZone`.
+5. **Objective guidance.** The current objective shows on a small panel on the left wrist, starting with "Enter the Creel House". Glowing checkpoint rings sit on the ground every 15 to 20 m along the street up to the Creel porch. Each ring fades when the player reaches it and lights the next one. After the porch, the current setup takes over.
+
+Cutscene presentation (owner approved on 2026-12-15): a world-locked "memory slideshow".
+- The player stands in a dark space with drifting ash and a faint red glow on the floor.
+- The image panel floats about 2.5 m in front of the player, fixed in the world. It is not parented to the camera, because a head-locked panel is uncomfortable in VR.
+- If the player turns more than about 40 degrees away, the panel slowly glides back in front of them (lazy-follow).
+- Each image fades in with a slow zoom and pan, like a documentary.
+- The caption text sits below the image: a title line, then the body text.
+- An ambient sound bed plays, with a deep hit on each new image. Optional: a clock tick that speeds up near the end.
+- After the last image comes a red flash, then a fade to black, then the Home bedroom scene.
+- Holding a button for 2 seconds skips the cutscene.
+- The cutscene plays automatically on first launch only (saved flag). Settings has a "Replay Intro" option.
+- Fancier options for later: the images as old photos pinned to a corkboard, or as VHS frames on a CRT TV with tracking lines and static.
+
+Storyline slides, in this order. The owner supplied the text and images; the text is kept exactly as written.
+
+1. Image `Assets/sprites/IntroImg1.png` (702x670).
+   - Title: "First Opening (1979): Henry Creel's Banishment"
+   - Body: "While not the main gate, Eleven previously sent Henry Creel (Vecna) to the brink of the Upside Down (the "Abyss") in a 1979 flashback in the Rainbow Room."
+2. Image `Assets/sprites/IntroImg2.png` (624x668).
+   - Title: "Original Gate (1983): Eleven's Accidental Opening"
+   - Body: "Eleven (Jane Ives/El) was the first to open the gate to the Upside Down at Hawkins Lab, doing so unintentionally on November 6, 1983. While using her powers in a sensory deprivation tank to make contact with a Demogorgon, she tore the fabric of reality, creating the "Mothergate". Dr. Brenner forced Eleven to make mental contact with the creature."
+3. Image `Assets/sprites/IntroImg3.png` (626x666).
+   - Title: "Will's Abduction (1983): The Demogorgon's First Strike"
+   - Body: "After Eleven created the Mothergate in 1983, the Upside Down's influence grew rapidly, leading to the abduction of Will Byers by a Demogorgon. Eleven escaped, met Mike, Lucas, and Dustin, and helped them find Will, revealing the existence of the dark dimension."
+4. Image `Assets/sprites/IntroImg5.png` (625x670). Slide 4 uses image 5; the owner confirmed this order.
+   - Title: "Will's Possession & The Tunnels (1984): The Mind Flayer's Control"
+   - Body: "Will, rescued but possessed by the Mind Flayer (under Vecna's control), heavily traumatized and mentally controlled by Vecna (Henry Creel), became a conduit for the Hive Mind, allowing Vecna to map out underground tunnels to expand his reach across Hawkins. Will's visions guided the creation of underground, vine-covered tunnels beneath Hawkins, spreading the Upside Down's influence."
+5. Image `Assets/sprites/IntroImg4.png` (629x668). Slide 5 uses image 4; the owner confirmed this order.
+   - Title: "Growing Breaches (1984-1985): More Doors to the Upside Down"
+   - Body: "These tunnels allow Vecna/Mind Flayer to begin creating more "doors" to the Upside Down, allowing the creatures to infiltrate the town more easily, increasing the threat to Hawkins."
+
+Implementation notes for Milestone 11:
+- All five images are close to square (about 0.93 wide to 1 tall) and roughly 650 px. The starting point is a panel about 1.4 m wide and 1.5 m tall. The owner lets the panel size and distance be tuned during setup, for whatever reads best in the headset. Import the images as sprites, with a maximum size of 1024 and ASTC compression on Android.
+- Each slide needs time to read the body text (60 to 75 words). The owner confirmed the timing:
+  - Each slide auto-advances after 12 to 16 seconds, scaled by the length of its text.
+  - The player can press the trigger to go to the next slide.
+  - The player can also stay on the current slide: holding the trigger, or a pause toggle, stops the auto-advance.
+  - Holding a button for 2 seconds still skips the whole intro.
+- Original or licensed audio only. Do not use the soundtrack files listed under Legal risk.
+
 ## Audit findings
 
 ### Tooling
@@ -264,6 +418,7 @@ Triangle counts come from parsing the FBX files.
 - The Vecna character, Hawkins, Creel House and the "Stranger Things" name belong to their rights holders.
 - `Assets/Audio/stranger_things.mp3` and `Assets/Audio/vecna_s_theme (1).mp3` appear to conflict with the brief's rule against unauthorized soundtrack recordings. Their origin is not verified.
 - The downloaded Vecna model appears to be based on a copyrighted character, with no license on file.
+- The intro images `Assets/sprites/IntroImg1-5.png` were generated by the owner with Gemini, so they are not stills taken from the show. They still depict the show's characters, so the character-rights item above covers them too.
 
 ## Open decisions (owner)
 
@@ -282,9 +437,15 @@ Items 1 and 2 used recommended defaults in Session 2: editor-script builders, sc
 4. Done: Hawkins terrain, sky, fog, street.
 5. Done: Hawkins set dressing.
 6. Done: Creel House grounds and walkable porch.
-7. Creel House interior rooms, as a separate modular set.
-8. Upside Down environment and sky.
-9. Mindscape arena and sky.
+7. Code written: Creel House interior rooms, as a separate modular set (rerun needed after the index fix).
+8. Code written: Upside Down environment and sky.
+9. Code written: Mindscape arena and sky.
+10. Tested in VR by the owner: Creel House clock room, bedroom, basement and secret memory room.
+11. Game entry cutscene (story intro made of text and image panels, first launch only, skippable).
+12. New Home scene: a 1986 bedroom with the TV menu (Start, Guide, Settings).
+13. Vecna's Curse entry cutscene ("Welcome to Hawkins, 1986").
+14. Sunny day Hawkins, and the switch to the red storm at the Creel House.
+15. Objective guidance: the wrist panel and checkpoint rings up to the Creel porch.
 
 Later phases follow the master brief: gameplay, enemies, VFX and audio, UI, optimization.
 
@@ -297,4 +458,4 @@ Later phases follow the master brief: gameplay, enemies, VFX and audio, UI, opti
 
 ## Recommended next milestone
 
-Milestone 7: Creel House interior rooms as a separate modular set, entered from the front door with a fade.
+Milestone 11, the game entry cutscene, built as the memory slideshow. The storyline text and images are recorded in Session 10. Afterwards, do Milestones 12 to 15 in order, with the owner's approval after each one.

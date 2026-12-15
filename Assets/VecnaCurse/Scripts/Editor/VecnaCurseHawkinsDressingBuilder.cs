@@ -3,7 +3,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using H = VecnaCurseHawkinsBuilder;
+using HB = VecnaCurseHawkinsBuilder;
 
 /// <summary>
 /// Milestone 5: dresses the Hawkins street: abandoned cars, bicycles, telephone poles and wires,
@@ -54,7 +54,7 @@ public static class VecnaCurseHawkinsDressingBuilder
             Debug.LogError("[VecnaCurse] VC_Hawkins is missing. Run the Milestone 4 Hawkins build first.");
             return;
         }
-        H.RemoveRoot(scene, RootName);
+        HB.RemoveRoot(scene, RootName);
         var root = new GameObject(RootName);
         SceneManager.MoveGameObjectToScene(root, scene);
 
@@ -83,7 +83,7 @@ public static class VecnaCurseHawkinsDressingBuilder
 
     static Dictionary<string, Mesh> LoadMeshes()
     {
-        if (!H.ConfigureModel(ModelPath, new Dictionary<string, Material>())) return null;
+        if (!HB.ConfigureModel(ModelPath, new Dictionary<string, Material>())) return null;
 
         var meshes = new Dictionary<string, Mesh>();
         foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(ModelPath))
@@ -104,20 +104,20 @@ public static class VecnaCurseHawkinsDressingBuilder
 
     static Prefabs BuildPrefabs(Dictionary<string, Mesh> meshes)
     {
-        Material glass = H.ColourMaterial("VC_Dressing_CarGlass", new Color(0.02f, 0.03f, 0.04f));
-        Material rubber = H.ColourMaterial("VC_Dressing_Rubber", new Color(0.02f, 0.02f, 0.02f));
-        Material trim = H.ColourMaterial("VC_Dressing_CarTrim", new Color(0.4f, 0.4f, 0.4f));
-        Material red = H.ColourMaterial("VC_Dressing_CarPaintRed", new Color(0.33f, 0.09f, 0.07f));
-        Material teal = H.ColourMaterial("VC_Dressing_CarPaintTeal", new Color(0.12f, 0.2f, 0.22f));
-        Material bikeFrame = H.ColourMaterial("VC_Dressing_BikeFrame", new Color(0.08f, 0.18f, 0.32f));
-        Material wood = H.ColourMaterial("VC_Dressing_PoleWood", new Color(0.16f, 0.11f, 0.07f));
-        Material porcelain = H.ColourMaterial("VC_Dressing_Insulator", new Color(0.5f, 0.5f, 0.48f));
-        Material barrierWhite = H.ColourMaterial("VC_Dressing_BarrierWhite", new Color(0.75f, 0.75f, 0.72f));
-        Material barrierRed = H.ColourMaterial("VC_Dressing_BarrierRed", new Color(0.6f, 0.06f, 0.05f));
-        Material housing = H.ColourMaterial("VC_Dressing_FlasherHousing", new Color(0.05f, 0.05f, 0.05f));
-        Material lens = H.UnlitMaterial("VC_Dressing_FlasherLens", new Color(1f, 0.08f, 0.05f));
-        Material poster = H.LitMaterial("VC_Dressing_Poster", TextureFolder + "VC_Poster_Missing.png", 512, new Color(0.85f, 0.85f, 0.85f));
-        Material paper = H.LitMaterial("VC_Dressing_Newspaper", TextureFolder + "VC_Newspaper.png", 512, new Color(0.8f, 0.8f, 0.8f));
+        Material glass = HB.ColourMaterial("VC_Dressing_CarGlass", new Color(0.02f, 0.03f, 0.04f));
+        Material rubber = HB.ColourMaterial("VC_Dressing_Rubber", new Color(0.02f, 0.02f, 0.02f));
+        Material trim = HB.ColourMaterial("VC_Dressing_CarTrim", new Color(0.4f, 0.4f, 0.4f));
+        Material red = HB.ColourMaterial("VC_Dressing_CarPaintRed", new Color(0.33f, 0.09f, 0.07f));
+        Material teal = HB.ColourMaterial("VC_Dressing_CarPaintTeal", new Color(0.12f, 0.2f, 0.22f));
+        Material bikeFrame = HB.ColourMaterial("VC_Dressing_BikeFrame", new Color(0.08f, 0.18f, 0.32f));
+        Material wood = HB.ColourMaterial("VC_Dressing_PoleWood", new Color(0.16f, 0.11f, 0.07f));
+        Material porcelain = HB.ColourMaterial("VC_Dressing_Insulator", new Color(0.5f, 0.5f, 0.48f));
+        Material barrierWhite = HB.ColourMaterial("VC_Dressing_BarrierWhite", new Color(0.75f, 0.75f, 0.72f));
+        Material barrierRed = HB.ColourMaterial("VC_Dressing_BarrierRed", new Color(0.6f, 0.06f, 0.05f));
+        Material housing = HB.ColourMaterial("VC_Dressing_FlasherHousing", new Color(0.05f, 0.05f, 0.05f));
+        Material lens = HB.UnlitMaterial("VC_Dressing_FlasherLens", new Color(1f, 0.08f, 0.05f));
+        Material poster = HB.LitMaterial("VC_Dressing_Poster", TextureFolder + "VC_Poster_Missing.png", 512, new Color(0.85f, 0.85f, 0.85f));
+        Material paper = HB.LitMaterial("VC_Dressing_Newspaper", TextureFolder + "VC_Newspaper.png", 512, new Color(0.8f, 0.8f, 0.8f));
 
         var prefabs = new Prefabs();
         Mesh sedan = meshes["Sedan"];
@@ -226,7 +226,7 @@ public static class VecnaCurseHawkinsDressingBuilder
     static Material RedPoolMaterial()
     {
         string path = $"{MaterialFolder}/VC_Dressing_RedGlow.mat";
-        Material source = H.LightPoolMaterial();
+        Material source = HB.LightPoolMaterial();
         Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (material == null)
         {
@@ -286,11 +286,11 @@ public static class VecnaCurseHawkinsDressingBuilder
             }
         }
 
-        Mesh wires = H.SaveMesh(BuildWireMesh(), "VC_TelephoneWiresMesh");
+        Mesh wires = HB.SaveMesh(BuildWireMesh(), "VC_TelephoneWiresMesh");
         var wireObject = new GameObject("VC_TelephoneWires");
         wireObject.transform.SetParent(group, false);
         wireObject.AddComponent<MeshFilter>().sharedMesh = wires;
-        wireObject.AddComponent<MeshRenderer>().sharedMaterial = H.ColourMaterial("VC_Dressing_Wire", new Color(0.01f, 0.01f, 0.01f));
+        wireObject.AddComponent<MeshRenderer>().sharedMaterial = HB.ColourMaterial("VC_Dressing_Wire", new Color(0.01f, 0.01f, 0.01f));
         wireObject.isStatic = true;
     }
 
@@ -367,7 +367,7 @@ public static class VecnaCurseHawkinsDressingBuilder
             float side = random.NextDouble() < 0.5 ? -1f : 1f;
             float x = side * Mathf.Lerp(3.2f, 11f, (float)random.NextDouble());
             float z = Mathf.Lerp(-15f, 120f, (float)random.NextDouble());
-            float y = Mathf.Abs(x) < 6f ? 0.03f : H.TerrainHeight(x, z) + 0.005f;
+            float y = Mathf.Abs(x) < 6f ? 0.03f : HB.TerrainHeight(x, z) + 0.005f;
             combine.Add(new CombineInstance
             {
                 mesh = cluster,
@@ -379,12 +379,12 @@ public static class VecnaCurseHawkinsDressingBuilder
         var mesh = new Mesh();
         mesh.CombineMeshes(combine.ToArray(), true, true);
         mesh.RecalculateBounds();
-        Mesh saved = H.SaveMesh(mesh, "VC_DeadLeavesMesh");
+        Mesh saved = HB.SaveMesh(mesh, "VC_DeadLeavesMesh");
 
         var leaves = new GameObject("VC_DeadLeaves");
         leaves.transform.SetParent(parent, false);
         leaves.AddComponent<MeshFilter>().sharedMesh = saved;
-        leaves.AddComponent<MeshRenderer>().sharedMaterial = H.ColourMaterial("VC_Dressing_DeadLeaves", new Color(0.32f, 0.17f, 0.07f));
+        leaves.AddComponent<MeshRenderer>().sharedMaterial = HB.ColourMaterial("VC_Dressing_DeadLeaves", new Color(0.32f, 0.17f, 0.07f));
         leaves.isStatic = true;
     }
 
@@ -498,7 +498,7 @@ public static class VecnaCurseHawkinsDressingBuilder
     static Material AshMaterial()
     {
         string path = $"{MaterialFolder}/VC_Dressing_Ash.mat";
-        Material source = H.LightPoolMaterial();
+        Material source = HB.LightPoolMaterial();
         Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (material == null)
         {

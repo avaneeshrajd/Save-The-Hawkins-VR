@@ -11,7 +11,9 @@ public class EmissiveFlicker : MonoBehaviour
         /// <summary>Mostly on, with short random drop-outs (failing streetlight).</summary>
         Flicker,
         /// <summary>Regular on/off blink (emergency flasher).</summary>
-        Pulse
+        Pulse,
+        /// <summary>Smooth, uneven glow between offBrightness and full (embers, firelight).</summary>
+        Smoulder
     }
 
     [System.Serializable]
@@ -35,11 +37,15 @@ public class EmissiveFlicker : MonoBehaviour
     [Header("Pulse")]
     [SerializeField] private float pulsePeriod = 1f;
 
+    [Header("Smoulder")]
+    [SerializeField] private float smoulderSpeed = 1.6f;
+
     private Color[] baseColours;
     private MaterialPropertyBlock block;
     private float nextChange;
     private bool inBurst;
     private float shownBrightness = -1f;
+    private float seed;
 
     void Awake()
     {
@@ -54,6 +60,7 @@ public class EmissiveFlicker : MonoBehaviour
             baseColours[i] = material != null && material.HasProperty(BaseColorId) ? material.GetColor(BaseColorId) : Color.white;
         }
         nextChange = Time.time + Random.Range(steadySeconds.x, steadySeconds.y);
+        seed = Random.Range(0f, 100f);
     }
 
     void OnDisable()
@@ -64,7 +71,9 @@ public class EmissiveFlicker : MonoBehaviour
 
     void Update()
     {
-        float brightness = pattern == Pattern.Pulse ? PulseBrightness() : FlickerBrightness();
+        float brightness = pattern == Pattern.Pulse ? PulseBrightness()
+            : pattern == Pattern.Smoulder ? SmoulderBrightness()
+            : FlickerBrightness();
         if (!Mathf.Approximately(brightness, shownBrightness))
             Apply(brightness);
     }
@@ -73,6 +82,14 @@ public class EmissiveFlicker : MonoBehaviour
     {
         float phase = Mathf.Repeat(Time.time / Mathf.Max(0.05f, pulsePeriod), 1f);
         return phase < 0.5f ? 1f : offBrightness;
+    }
+
+    float SmoulderBrightness()
+    {
+        // Two noise rates mixed, so the glow drifts slowly with small fast licks on top.
+        float t = Time.time * smoulderSpeed + seed;
+        float n = Mathf.PerlinNoise(t, 0.37f) * 0.7f + Mathf.PerlinNoise(t * 4.3f, 2.1f) * 0.3f;
+        return Mathf.Lerp(offBrightness, 1f, n);
     }
 
     float FlickerBrightness()
