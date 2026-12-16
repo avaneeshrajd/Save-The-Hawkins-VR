@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Fades the player's view to a colour and back. Works in XR because it draws a quad just in front
@@ -18,6 +19,8 @@ public class VCScreenFader : MonoBehaviour
     [SerializeField] private float fadeInOnStartSeconds = 1.5f;
 
     private MeshRenderer quad;
+    private Material fadeCopy;
+    private float carryFadeSeconds;
     private MaterialPropertyBlock block;
     private Color colour = Color.black;
     private float alpha;
@@ -49,6 +52,8 @@ public class VCScreenFader : MonoBehaviour
     void OnDestroy()
     {
         if (Instance == this) Instance = null;
+        if (fadeCopy != null) Destroy(fadeCopy);
+        SceneManager.sceneLoaded -= OnNextSceneLoaded;
     }
 
     /// <summary>Fades to the given alpha over the given time, in unscaled time.</summary>
@@ -61,6 +66,44 @@ public class VCScreenFader : MonoBehaviour
             yield return null;
         }
         SetAlpha(target);
+    }
+
+    /// <summary>
+    /// Keeps this fader alive through the next scene load, then fades that scene in from the
+    /// current colour and removes itself. For scenes that have no fader of their own.
+    /// </summary>
+    public void CarryIntoNextScene(float fadeInSeconds)
+    {
+        carryFadeSeconds = fadeInSeconds;
+        transform.SetParent(null);
+        DontDestroyOnLoad(gameObject);
+        // Release the singleton now, so a fader in the next scene can take over as usual.
+        if (Instance == this) Instance = null;
+        SceneManager.sceneLoaded += OnNextSceneLoaded;
+    }
+
+    void OnNextSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        SceneManager.sceneLoaded -= OnNextSceneLoaded;
+        StartCoroutine(FadeInNextScene());
+    }
+
+    IEnumerator FadeInNextScene()
+    {
+        // The old quad went with the old camera; a new one is made on the new scene's camera.
+        quad = null;
+        SetAlpha(1f);
+        yield return null;
+        SetAlpha(1f);
+        yield return FadeTo(0f, carryFadeSeconds);
+        Destroy(gameObject);
+    }
+
+    /// <summary>Changes the fade colour, keeping the current alpha. Used for coloured flashes.</summary>
+    public void SetColour(Color value)
+    {
+        colour = value;
+        SetAlpha(alpha);
     }
 
     public void SetAlpha(float value)
@@ -89,7 +132,11 @@ public class VCScreenFader : MonoBehaviour
         go.transform.localRotation = Quaternion.identity;
         go.transform.localScale = Vector3.one * distance * 8f;
         quad = go.GetComponent<MeshRenderer>();
-        quad.sharedMaterial = fadeMaterial;
+        // A private copy drawn last: Unity's material validation can reset the asset's queue to
+        // Transparent (3000), and then particles or text could draw over a full fade.
+        if (fadeCopy == null)
+            fadeCopy = new Material(fadeMaterial) { renderQueue = (int)UnityEngine.Rendering.RenderQueue.Overlay };
+        quad.sharedMaterial = fadeCopy;
         quad.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         quad.receiveShadows = false;
         quad.enabled = false;
