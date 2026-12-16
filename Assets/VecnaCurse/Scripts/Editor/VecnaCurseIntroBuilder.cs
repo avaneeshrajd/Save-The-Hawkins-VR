@@ -151,7 +151,7 @@ public static class VecnaCurseIntroBuilder
         return images;
     }
 
-    static Material UnlitMaterial(string name, Color colour, bool transparent)
+    internal static Material UnlitMaterial(string name, Color colour, bool transparent)
     {
         Material material = HB.GetMaterial($"{MaterialFolder}/{name}.mat", Unlit);
         material.SetColor("_BaseColor", colour);
@@ -171,7 +171,7 @@ public static class VecnaCurseIntroBuilder
         return material;
     }
 
-    static Material PoolMaterial(string name, Color colour)
+    internal static Material PoolMaterial(string name, Color colour)
     {
         Material source = HB.LightPoolMaterial();
         string path = $"{MaterialFolder}/{name}.mat";
@@ -193,7 +193,7 @@ public static class VecnaCurseIntroBuilder
 
     // ---------- Scene ----------
 
-    static XROrigin AddRig(Scene scene)
+    internal static XROrigin AddRig(Scene scene, bool hideRays = true)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(XrRigPrefabGuid));
         if (prefab == null)
@@ -222,7 +222,7 @@ public static class VecnaCurseIntroBuilder
         int rays = 0;
         foreach (Transform t in rig.GetComponentsInChildren<Transform>(true))
         {
-            if (t.name == "Near-Far Interactor")
+            if (hideRays && t.name == "Near-Far Interactor")
             {
                 t.gameObject.SetActive(false);
                 rays++;
@@ -234,7 +234,7 @@ public static class VecnaCurseIntroBuilder
         return origin;
     }
 
-    static void SetUpRendering(Camera camera)
+    internal static void SetUpRendering(Camera camera)
     {
         camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = new Color(0.008f, 0.002f, 0.004f);
@@ -456,7 +456,7 @@ public static class VecnaCurseIntroBuilder
     }
 
     /// <summary>Far red glows around the player; VCLightningFlash lights one per strike.</summary>
-    static VCLightningFlash AddLightning(Transform parent, Camera camera)
+    internal static VCLightningFlash AddLightning(Transform parent, Camera camera)
     {
         var root = new GameObject("VC_IntroLightning");
         root.transform.SetParent(parent, false);
@@ -811,7 +811,7 @@ public static class VecnaCurseIntroBuilder
         return material;
     }
 
-    static void AddFader()
+    internal static void AddFader()
     {
         var go = new GameObject("VC_ScreenFader");
         var fader = go.AddComponent<VCScreenFader>();
@@ -982,7 +982,7 @@ public static class VecnaCurseIntroBuilder
         }
     }
 
-    static Renderer Quad(Transform parent, string name, Vector3 position, Vector2 size, Material material)
+    internal static Renderer Quad(Transform parent, string name, Vector3 position, Vector2 size, Material material)
     {
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);
@@ -997,7 +997,7 @@ public static class VecnaCurseIntroBuilder
     }
 
     /// <summary>World-space TextMeshPro, top-left pivot. fontSize is in TMP points; 10 points is about 1 world unit tall.</summary>
-    static TMP_Text Text(Transform parent, string name, TMP_FontAsset font, float fontSize, Color colour,
+    internal static TMP_Text Text(Transform parent, string name, TMP_FontAsset font, float fontSize, Color colour,
         Vector3 topLeft, Vector2 size, TextAlignmentOptions alignment)
     {
         // A plain holder carries the position: a TextMeshPro RectTransform under a non-UI parent
@@ -1022,7 +1022,7 @@ public static class VecnaCurseIntroBuilder
         return text;
     }
 
-    static AudioSource AudioChild(Transform parent, string name)
+    internal static AudioSource AudioChild(Transform parent, string name)
     {
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);
@@ -1032,7 +1032,7 @@ public static class VecnaCurseIntroBuilder
         return source;
     }
 
-    static AudioClip LoadClip(string file)
+    internal static AudioClip LoadClip(string file)
     {
         string path = $"{AudioFolder}/{file}";
         var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);

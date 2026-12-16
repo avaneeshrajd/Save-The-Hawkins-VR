@@ -1,7 +1,7 @@
 # Vecna's Curse (Part 2): Development Progress
 
 Overall estimated progress: **about 30%** (environment foundation through Creel House grounds; no gameplay built).
-Current phase: **Phase 2. Milestones 1 to 10 built (8 to 10 tested in VR by the owner). Milestone 11 (intro slideshow, welcome card and all intro effects) is built and checked in the editor; it waits for a headset test and the owner's approval. Rule: finish each scene completely before the next. Next: Milestone 12, the Home bedroom scene.**
+Current phase: **Phase 2. Milestones 1 to 11 built; the intro (Milestone 11) is tested in VR by the owner. Rule: finish each scene completely before the next. Next: Milestone 12, the Home scene with four switching environments (12a lab gate room first).**
 
 ## Session log
 
@@ -305,7 +305,7 @@ Owner decisions:
 
 New flow:
 1. **Game entry cutscene.** The story intro plays on first launch only (tracked with a saved flag) and can be skipped by holding a button. It is made of text and image panels.
-2. **New Home scene: a 1986 teen bedroom at night.** A glowing CRT TV shows the game title, and its screen is the menu panel: Start, Guide, Settings. Christmas lights flicker on the wall, and red lightning shows through the window. The Guide shows controls and the goal on a notice board. Settings covers volume, snap or smooth turn, comfort vignette and Replay Intro. VHS tapes for mode selection are a later, optional upgrade.
+2. **New Home scene: four switching environments with a floating menu** (owner decision, Session 18; replaces the bedroom plan). See "Milestone 12 plan" below.
 3. **Vecna's Curse entry cutscene.** A "Welcome to Hawkins, 1986" sequence plays, then the player spawns on the street.
 4. **Sunny Hawkins, then the curse.** Hawkins starts as a bright day with birds, a soft breeze and nothing creepy. The clocks start chiming inside the Creel House. When the player leaves the house or passes through the Memory gate, the sky turns to the red storm. This needs a day atmosphere zone with a day sky, built on `VCAtmosphereZone`.
 5. **Objective guidance.** The current objective shows on a small panel on the left wrist, starting with "Enter the Creel House". Glowing checkpoint rings sit on the ground every 15 to 20 m along the street up to the Creel porch. Each ring fades when the player reaches it and lights the next one. After the porch, the current setup takes over.
@@ -614,6 +614,87 @@ Checked in Play Mode (editor):
 
 Not checked: how the darkness and the reveal feel in the headset.
 
+### Session 17 (2026-12-16): Milestone 12a, Home bedroom with the TV menu
+
+The owner tested the intro in VR and asked to start the Home upgrade.
+
+Built by "Save The Hawkins/Vecna Curse/Run Milestone 12 Home Build" (`VecnaCurseHomeBuilder.cs`):
+- The old Home scene (outdoor houses, Mind Flayer, old `StartGame` menu) was moved to `Home_Legacy.unity`, and its lighting folder to `Scenes/Home_Legacy/`. Nothing was deleted. The legacy scene is out of the build.
+- The new `Home.unity` is a 4 m x 4 m bedroom at night, built from the Creel interior kit:
+  - Walls, a window and a door.
+  - A bed, a wardrobe and a shelf, placed by their measured bounds.
+  - A crate as the TV stand.
+- The CRT TV prop is scaled 1.8x. The menu is a world-space canvas on its tube (`VCHomeMenu`):
+  - Main: "SAVE THE HAWKINS", "Chapter One: Vecna's Curse", Start, Guide, Settings.
+  - Guide: controls and the goal.
+  - Settings: volume -/+, snap or smooth turning, Replay Intro.
+- Start fades to black and loads Vecna Curse. Milestone 13 will put the entry cutscene in between.
+- New `VCComfortSettings` saves the volume (`VC_Volume`) and the turn mode (`VC_SmoothTurn`) and applies them on Awake. It is on the Home rig only. The Vecna Curse rig needs one too (Milestone 14).
+- Other details:
+  - Christmas lights along two walls flicker in two groups.
+  - Red lightning (the intro system) shows through the window.
+  - Room tone is the intro drone at low volume, and the button click reuses `ButtonClick.wav`.
+  - Moonlight ambient.
+  - Pointer rays stay on for the menu.
+- Build order: Intro, Home, then the rest.
+
+Checked in Play Mode (editor):
+- The menu shows on the TV.
+- Each button was invoked in code: Settings, the volume buttons and the turn toggle (the snap and continuous turn providers switch), Guide and Back.
+- Start loaded Vecna Curse.
+- Settings were restored to defaults after the test.
+
+Not checked: pointing at the buttons with real controllers, readability in the headset, and the room's look in VR.
+
+Legal note: the old Home played `Assets/Audio/stranger_things.mp3`, which is probably the show's theme. The new Home does not use it. It should be removed from the project before release.
+
+### Session 18 (2026-12-16): Milestone 12 plan changed, four Home environments
+
+The owner tested the bedroom Home (Session 17) and decided against it: it did not look good enough. The Home scene becomes a set of four places inspired by the series. The game switches between them, and the menu floats in the middle of the world. Development starts in the next session.
+
+#### Milestone 12 plan
+
+**Shared by all four:**
+- The menu is a world-space panel floating in front of the player. It follows lazily like the intro panel: it moves after the head turns more than about 40 degrees.
+  - Buttons: Start, Guide, Settings (volume, snap or smooth turn, Replay Intro).
+  - Players select with the controller ray.
+- `VCHomeMenu` and `VCComfortSettings` from Session 17 are reused. The CRT TV placement is dropped.
+- Each environment is built light for Quest:
+  - Combined meshes and faked lighting (additive pools, unlit glow).
+  - No real-time lights.
+  - Intro effects reused where they fit: spores, vines, flicker, lightning pulse, rumble.
+- Only one environment is active at a time.
+- The Session 17 bedroom (`VecnaCurseHomeBuilder`, current `Home.unity`) is replaced by this plan. The old outdoor Home stays as `Home_Legacy.unity`.
+
+**12a. Abandoned lab, the gate room:**
+- A big concrete test hall at night, seen through observation glass.
+- A red glowing gate tear pulses on the far wall, with vines spreading from it.
+- Broken fluorescent tubes flicker overhead. Papers and an overturned chair lie on the floor. A warning siren light turns slowly.
+- Start: the gate surges, the screen goes white-red, then the Vecna's Curse entry cutscene (Milestone 13).
+- Story link: the intro ends with "learn how it began" and the gate.
+
+**12b. Basement game table:**
+- A wood-panelled basement with string lights and walkie-talkies.
+- A fantasy tabletop role-playing game is set up on the table: a map, miniatures and dice.
+- The game must be original: no "Dungeons & Dragons" name, logo or official artwork, which are trademarks of Wizards of the Coast, and no copies of the show's figures.
+
+**12c. 1980s mall at night:**
+- Neon shop signs, a fountain and escalators. About twice the work of the others.
+- It must be an original mall: no "Starcourt" name, logos, real shop brands or the show's shops.
+
+**12d. School gym:**
+- A box hall with a basketball court: court lines, hoops, bleachers (stands) and flickering ceiling lights.
+- No real school names or logos.
+
+**12e. Switching:**
+- A different environment on each visit to Home.
+- The environment also switches by itself every 5 minutes while the player stays on the menu. The transition: the lights flicker out, a short darkness, then the new place fades in. The menu stays in place.
+- Optional: a "Change Scene" button in Settings.
+
+Each part is a milestone (12a to 12e). Each one is finished and tested in the headset before the next.
+
+Performance note: switching only one environment in at a time keeps the runtime cost the same as a single environment. The cost is mainly build time: about one milestone each, and 12c is about two.
+
 ## Audit findings
 
 ### Tooling
@@ -708,7 +789,7 @@ Items 1 and 2 used recommended defaults in Session 2: editor-script builders, sc
 9. Code written: Mindscape arena and sky.
 10. Tested in VR by the owner: Creel House clock room, bedroom, basement and secret memory room.
 11. Built, checked in the editor: game entry intro slideshow (Session 11), plus the welcome card and all effects (Session 12). Headset test pending.
-12. New Home scene: a 1986 bedroom with the TV menu (Start, Guide, Settings).
+12. New Home scene: four switching environments (12a lab gate room, 12b basement game table, 12c 1980s mall, 12d school gym, 12e switching).
 13. Vecna's Curse entry cutscene ("Welcome to Hawkins, 1986").
 14. Sunny day Hawkins, and the switch to the red storm at the Creel House.
 15. Objective guidance: the wrist panel and checkpoint rings up to the Creel porch.
@@ -724,4 +805,4 @@ Later phases follow the master brief: gameplay, enemies, VFX and audio, UI, opti
 
 ## Recommended next milestone
 
-First, the owner tests Milestone 11 in the headset: the welcome card, readability, comfort with the lightning, rumble, sound levels, vines, bulb and frame rate. Fix what that shows, until the Intro scene is finished. Then, with approval, start Milestone 12, the Home bedroom scene with the TV menu (Start, Guide, Settings with Replay Intro), and finish it completely in the same way.
+Start Milestone 12a, the abandoned lab gate room with the floating world-space menu, and finish it completely (owner headset test) before 12b.
