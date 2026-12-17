@@ -5,8 +5,9 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// The menu on the bedroom TV: Start, Guide and Settings (volume, turn mode, replay intro).
-/// Buttons are found by name under the panels and wired in Awake.
+/// The Home menu: Start, Guide and Settings (volume, turn mode, replay intro).
+/// Buttons are found by name under the panels and wired in Awake. If a gate surge is set,
+/// Start plays it before loading the game; otherwise the view fades to black.
 /// </summary>
 public class VCHomeMenu : MonoBehaviour
 {
@@ -18,6 +19,12 @@ public class VCHomeMenu : MonoBehaviour
     [SerializeField] private AudioSource clickSource;
     [SerializeField] private string nextScene = "Vecna Curse";
     [SerializeField] private float startFadeSeconds = 1.2f;
+    [UnityEngine.Serialization.FormerlySerializedAs("surge")]
+    [SerializeField] private VCHomeStartEffect startEffect;
+    [Tooltip("Panel switch: true for a CRT stutter, false for a soft fade.")]
+    [SerializeField] private bool stutterSwitch = true;
+    [SerializeField] private string dimColour = "#5A2A26";
+    [SerializeField] private float nextSceneFadeInSeconds = 1.5f;
 
     bool starting;
 
@@ -48,11 +55,38 @@ public class VCHomeMenu : MonoBehaviour
         Debug.LogWarning($"[VecnaCurse] Home menu button '{name}' not found.");
     }
 
+    /// <summary>True while the player is reading Guide or Settings, or the game is starting: the room should not switch then.</summary>
+    public bool Busy => starting || (guidePanel != null && guidePanel.activeSelf) || (settingsPanel != null && settingsPanel.activeSelf);
+
     void Show(GameObject panel)
     {
         mainPanel.SetActive(panel == mainPanel);
         guidePanel.SetActive(panel == guidePanel);
         settingsPanel.SetActive(panel == settingsPanel);
+        if (panel.TryGetComponent(out CanvasGroup group)) StartCoroutine(SwitchIn(group));
+    }
+
+    /// <summary>CRT-style switch: the new panel stutters in over a quarter second.</summary>
+    IEnumerator SwitchIn(CanvasGroup group)
+    {
+        if (stutterSwitch)
+        {
+            float[] steps = { 0.25f, 0f, 0.6f, 0.2f, 1f };
+            foreach (float a in steps)
+            {
+                group.alpha = a;
+                yield return new WaitForSecondsRealtime(0.05f);
+            }
+        }
+        else
+        {
+            for (float t = 0f; t < 0.3f; t += Time.unscaledDeltaTime)
+            {
+                group.alpha = t / 0.3f;
+                yield return null;
+            }
+        }
+        group.alpha = 1f;
     }
 
     void ChangeVolume(float step)
@@ -63,8 +97,15 @@ public class VCHomeMenu : MonoBehaviour
 
     void Refresh()
     {
-        if (volumeLabel != null) volumeLabel.text = $"Volume: {Mathf.RoundToInt(VCComfortSettings.Volume * 100f)}%";
-        if (turnLabel != null) turnLabel.text = VCComfortSettings.SmoothTurn ? "Turning: Smooth" : "Turning: Snap";
+        if (volumeLabel != null)
+        {
+            int blocks = Mathf.RoundToInt(VCComfortSettings.Volume * 10f);
+            volumeLabel.text = $"VOLUME [{new string('#', blocks)}<color={dimColour}>{new string('-', 10 - blocks)}</color>] {blocks * 10}%";
+        }
+        if (turnLabel != null)
+            turnLabel.text = VCComfortSettings.SmoothTurn
+                ? $"TURN  <color={dimColour}>SNAP</color>  [SMOOTH]"
+                : $"TURN  [SNAP]  <color={dimColour}>SMOOTH</color>";
     }
 
     void Click()
@@ -82,11 +123,17 @@ public class VCHomeMenu : MonoBehaviour
     IEnumerator StartRoutine()
     {
         VCScreenFader fader = VCScreenFader.Instance;
-        if (fader != null)
+        if (startEffect != null)
+        {
+            yield return startEffect.Play();
+        }
+        else if (fader != null)
         {
             fader.SetColour(Color.black);
             yield return fader.FadeTo(1f, startFadeSeconds);
         }
+        // The next scene fades in from the flash colour, whether or not it has its own fader.
+        if (fader != null) fader.CarryIntoNextScene(nextSceneFadeInSeconds);
         SceneManager.LoadScene(nextScene);
     }
 }

@@ -349,7 +349,7 @@ public static class VecnaCurseIntroBuilder
     }
 
     /// <summary>Upside Down spores: soft white-grey flakes drifting in every direction, some rising.</summary>
-    static void AddSpores(Transform parent)
+    internal static void AddSpores(Transform parent)
     {
         var go = new GameObject("VC_IntroSpores");
         go.transform.SetParent(parent, false);

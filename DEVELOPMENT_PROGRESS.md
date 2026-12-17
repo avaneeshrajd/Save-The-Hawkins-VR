@@ -695,6 +695,396 @@ Each part is a milestone (12a to 12e). Each one is finished and tested in the he
 
 Performance note: switching only one environment in at a time keeps the runtime cost the same as a single environment. The cost is mainly build time: about one milestone each, and 12c is about two.
 
+### Session 19 (2026-12-17): Milestone 12a, the lab gate room Home
+
+Built with "Save The Hawkins/Vecna Curse/Run Milestone 12 Home Build" (`VecnaCurseHomeBuilder`, rewritten). It replaces the Session 17 bedroom in `Home.unity`.
+
+What was built:
+- **Observation booth** (6 m by 5 m), where the player stands:
+  - A control desk with four CRT monitors. One flashes a red "CONTAINMENT BREACH" screen.
+  - A flickering, buzzing ceiling tube, an overturned chair, scattered papers, and a back door with an EXIT light.
+  - Crack lines on the window.
+- **Concrete test hall** (20 m by 13.4 m), 3.5 m below the booth:
+  - Panel seams, damp stains, floor lines and ceiling beams.
+  - Nine hanging tube fixtures:
+    - Three flicker.
+    - Two are dead.
+    - One hangs from one chain.
+    - Each lit tube has a floor light pool.
+  - Two turning red siren lights. Their beams and floor sweeps are additive quads.
+  - Crates, a fallen cabinet, rubble near the gate, cables and papers.
+  - A generic "TEST CHAMBER 4" stencil, with no real or show organisation names.
+- **Gate tear** on the far wall:
+  - A procedural jagged tear texture (`Textures/VC_Home_GateTear.png`), a halo, a floor glow and wall washes, all smouldering.
+  - 31 procedural vines spread over the wall, along the floor and over the ceiling.
+  - White spores drift in the hall (reused intro particles).
+- **Floating menu:**
+  - A world-space canvas (about 1.1 m by 0.84 m) with a see-through backing and a thin red frame.
+  - New `VCLazyFollow` keeps it 1.8 m in front of the player. It follows after a 40 degree head turn.
+  - It reuses `VCHomeMenu` (Start, Guide, Settings) and `VCComfortSettings`.
+- **Start:**
+  - New `VCGateSurge` swells and brightens the tear and glows, with a thunder clap and hit.
+  - The menu fades out and the view washes to a white-red flash.
+  - The fader then carries into the "Vecna Curse" scene and fades in over 1.5 s.
+  - It goes there until the Milestone 13 entry cutscene exists.
+- **Other new and changed code:**
+  - New `VCSpin` turns the sirens.
+  - `IB.AddSpores` is now internal.
+- **Cost:** 136 renderers and about 10.6k triangles. The shell and the vines are merged per material. There are no real-time lights beyond the one directional light.
+
+Fixes during the build:
+- The hall's near wall covered the window. It now leaves an opening around the booth.
+- A UI Outline effect tinted the whole menu backing red. It was replaced by four frame strips.
+- A full-size glass quad washed the hall out grey, so it was removed. The crack lines alone suggest the glass.
+
+Tested in editor Play Mode:
+- Screenshots were taken from eye height.
+- Guide opens and Back returns to the main panel.
+- Start plays the surge and loads "Vecna Curse".
+- No errors, apart from the known screenshot-only PlayerLoop messages.
+
+Not tested:
+- The headset: readability, the lazy-follow feel, comfort.
+- Real controller ray clicks.
+- Quest frame rate.
+
+The old bedroom materials (`Materials/Intro/VC_Home_*`, `Materials/Realms/VC_Home_*`) are no longer used and can be deleted later.
+
+Next: the owner headset-tests 12a, then 12b (basement game table).
+
+#### Session 19 follow-up: gate machines and better lettering (owner feedback)
+
+The owner liked the room and asked for two changes: giant machines around the gate, and nicer fonts and text textures.
+
+**Machines.** The designs are original, merged per material and built from cubes and cylinders:
+- **Truss frame:** two yellow truss columns with rungs and braces and a top beam frame the tear. Five emitter arms aim at the tear, with glowing nozzles and short red beams.
+- **Containment towers:**
+  - Two towers, 2.4 m wide, flank the gate.
+  - Each has rusty bands, a cap with an insulator stack, a ladder and a blinking warning beacon.
+  - Three glowing red coil strips face the booth.
+- **Pipes:** heavy pipes run from each tower to the frame, with flanges. Floor pipes run back into the wall.
+- **Control cabinets:** eight cabinets line the side walls. Each has an LED strip in green, amber and red; the amber and red strips blink.
+- **Gantry crane:** a crane crosses the hall, with a trolley, a cable and a hook.
+- **The surge:** the coils and nozzles join the gate surge, so they flare on Start.
+- **Other changes:**
+  - The crates moved out of the towers' space.
+  - The window frames moved to x ±1.6 so they no longer hide the towers.
+
+**Lettering:**
+- **New fonts:** two SIL Open Font License fonts from the Google Fonts repository are in `Assets/VecnaCurse/Fonts`, each with its licence text:
+  - VT323, a CRT terminal font.
+  - Black Ops One, a stencil font.
+  - Share Tech Mono is also downloaded but not used yet.
+- **Font assets:** `MakeFont` builds static TMP SDF font assets with printable ASCII.
+- **Monitors:**
+  - Green VT323 terminal readouts with glow, such as "GATE FIELD", "SUBJECT LINK" and "CORE POWER", using generic jargon.
+  - A scanline overlay texture on each screen.
+  - The red "CONTAINMENT BREACH" screen blinks (new `VCBlink`).
+- **Wall sign:** Black Ops One in worn yellow paint (a procedural grunge face texture) over a hazard stripe band.
+- **Gate placard:** a "DANGER / HIGH ENERGY FIELD" placard sits beside the gate.
+- **Floor:** a hazard line runs across the floor in front of the gate.
+
+**Fixes during the build:**
+- The built-in cylinder mesh is 2 m wide, not 1 m. The towers first came out twice the size and hid their coils. `Cyl` now halves the scale.
+- The placard's black text was unreadable on the dark board. It is now yellow on a black board.
+
+**Tested in editor Play Mode:**
+- Screenshots were taken from the booth, the hall, the monitors and the sign.
+- Start still surges and loads "Vecna Curse".
+- No VecnaCurse errors or warnings.
+- The scene now draws about 176 renderers and about 54k triangles, counting the XR rig.
+
+**Not tested:** the headset and Quest frame rate.
+
+
+#### Session 19 follow-up 2: frozen scientists (owner request)
+
+The owner asked for two static scientists by the desk. Option chosen: "frozen scientists", built procedurally (option B).
+
+Each figure is built from capsules, spheres and boxes, merged per material. The skin flickers slowly with a Smoulder pattern. Thin vines spiral up both shins from tendrils on the floor, and a small local spore cloud drifts around each figure.
+- **Left scientist (`VC_Lab_ScientistWriter`):**
+  - Stands turned toward the player with the head bowed.
+  - Holds a clipboard with a page and writes with a pen.
+  - Wears glasses and an ID badge.
+- **Right scientist (`VC_Lab_ScientistOperator`):**
+  - Leans over the desk between two monitors.
+  - The left hand is flat on the desk and the right hand is on the console knobs.
+  - Has a pen in the coat pocket.
+- **Common look:**
+  - Pale coat, grey trousers and a blue-grey shirt with a tie.
+  - Ash-pale skin with dark eye hollows, which gives the frozen look.
+- **Chairs:** both booth chairs moved so they no longer overlap the figures.
+
+Tested in editor Play Mode:
+- Screenshots were taken of both figures.
+- No VecnaCurse errors.
+
+Not tested in the headset. If the shapes look too basic, the fallback is a CC0 human model (option A).
+
+#### Session 19 follow-up 3: scientists use the owner's hazmat-suit model
+
+The owner imported a hazmat-suit model (`Assets/Resources/hazmat-suit/source/hazmat suit model unrigged.fbx`). It replaces the procedural figures; the poses and placements are the same.
+
+**The model:**
+- About 279k triangles, with no skeleton (unrigged), in an A-pose.
+- No textures are used. It has five sub-mesh materials: suit, glove, boot, faceplate trim, faceplate.
+
+**Cutting the cost:**
+- Unity 6 Mesh LOD generation is now enabled on the importer (`generateMeshLods`), along with `isReadable`; animation import is off.
+- LOD level 3 is used: about 39k triangles per figure.
+
+**Posing.** The new `VecnaCurseHazmatPoser` (editor only) bakes the posed meshes:
+- **Figure space:** it reads the LOD level into figure space, with the feet on the floor, centred, and the faceplate turned to +Z.
+- **Joints:**
+  - Hips are at 53% of the height and shoulders at 81%.
+  - The torso width is measured at chest height.
+  - The hand tips are the furthest vertices along x.
+- **Arm bend:**
+  - Vertices are rotated around the shoulder and then the elbow, with smooth blend weights.
+  - Only vertices within 0.28 to 0.4 m of the arm's axis are bent. Without that limit the legs bent with the arms; a smaller radius left the baggy upper sleeves behind as flaps.
+- **Lean:** an optional forward lean around the hips.
+- **Output:** the posed meshes are saved as `Environments/Home/VC_Lab_Scientist*_Mesh.asset`.
+
+**Left scientist (writer):**
+- Leans 6 degrees, with both forearms forward.
+- The clipboard, page and pen are placed at the baked hand positions.
+
+**Right scientist (operator):**
+- Leans 22 degrees.
+- The left hand reaches down to the desk and the right hand reaches to the console.
+
+**Kept from before:** the leg vines (radius widened for the suit) and the spores.
+
+**Cost:** the scene is now about 102k triangles with 204 renderers.
+
+**Tested in editor Play Mode:** screenshots of both figures; no VecnaCurse errors. Not tested in the headset.
+
+**Open points:**
+- Every file under a `Resources` folder ships in the build, so the 10 MB source FBX is packed even though the scene uses the baked meshes. Suggest moving it to `Assets/VecnaCurse/Models/` if the owner agrees.
+- The model's licence or source needs confirming, for example whether attribution is required.
+
+#### Session 19 follow-up 4: Home menu restyled as a lab terminal (owner approved)
+
+- **Panel:**
+  - Dark glass backing (90% opaque) with scanlines (`VC_Home_Scanlines`) and red corner brackets.
+  - Green VT323 header "TERMINAL 04 // ACCESS GRANTED" with "SYS OK".
+  - Rule lines under the header and over the footer.
+  - The footer "> POINT AND PULL TRIGGER TO SELECT" has a blinking cursor.
+- **Title:** "SAVE THE HAWKINS" in Benguiat with a red neon glow material and a rare neon stutter (new `VCTerminalFx`: Cursor, Neon and Blink modes). The chapter line is in glowing green VT323.
+- **Buttons:**
+  - Outlined, with a faint fill and VT323 "[ START ]" labels.
+  - New `VCMenuButtonFx`:
+    - On hover: the fill glows, the edges brighten, the button scales up 5%, a ">" marker shows, a soft click plays and the controllers buzz lightly through `VCHaptics`.
+    - On press: the fill flashes, with a stronger buzz.
+- **Panel switches:** `VCHomeMenu` now stutters the new panel in over about 0.25 s (CRT style), using a CanvasGroup on each panel.
+- **Settings:**
+  - The volume shows as a bar, for example `VOLUME [######----] 60%`.
+  - The turn mode shows as a toggle, `TURN [SNAP] SMOOTH`, with the active option bright.
+- **Guide:** in Share Tech Mono (new OFL font asset) with dotted control rows.
+- **Placement:** the menu is now 1.45 m away at scale 0.001 (0.9 m by 0.7 m), with a minimum height of 1.3 m. At 1.8 m its lower edge sank into the desk.
+
+Tested in editor Play Mode:
+- Screenshots of the main and settings panels, including the hover state of Start.
+- Start still surges and loads "Vecna Curse".
+- No errors.
+
+Not tested in the headset: real ray hover and click, haptics, readability.
+
+Licensing note: Benguiat Bold (the title font) is a commercial ITC typeface. Before release, licence it or replace it with an OFL font.
+
+#### Session 19 follow-up 5: clipboard grip fixed
+
+The owner reported that the clipboard and pen floated in the air. The props had been placed at the fingertip points.
+- **Hand positions:** `VecnaCurseHazmatPoser` now returns the centre of each posed glove (the "glove" sub-mesh).
+- **Clipboard:** the gloves are open with the palms facing each other, so the clipboard is held by its sides. It is sized to span palm to palm (0.2 to 0.34 m) and tipped 58 degrees toward the face.
+- **Pen:** it runs from the page into the right glove.
+
+Checked in editor screenshots. Not tested in the headset.
+
+Plan noted (owner idea, agreed): each Home environment gets its own menu skin, with the same `VCHomeMenu` logic and buttons:
+- 12a: the lab terminal.
+- 12b: a notebook and marker style.
+- 12c: neon signs.
+- 12d: a dot-matrix scoreboard.
+- 12e: switching swaps the skin together with the environment.
+
+### Session 20 (2026-12-17): Milestone 12b, the basement game table
+
+**Scene structure** (prepares for 12e):
+- `Home.unity` now holds every environment under its own root, `VC_HomeLab` and `VC_HomeBasement`. They share the rig, fader, event system and key light.
+- New `VCHomeEnvironments` turns one environment on and applies its look: ambient light, fog, key light, camera background.
+  - `forceIndex` is 1 (basement) for the 12b headset test.
+  - -1 rotates to the next environment on each visit. That will be the 12e default.
+- The lab build moved into `BuildLab()`. The lab menu is now a child of the lab root.
+
+**Start effects:** new abstract `VCHomeStartEffect`. `VCGateSurge` now derives from it, and `VCHomeMenu.startEffect` replaces `surge` (`FormerlySerializedAs`). The basement uses the new `VCLightsOut`: static and a snap, the lights stutter and die one by one, the menu fades, then black.
+
+**Basement** (new partial file `VecnaCurseHomeBasement.cs`, all original and procedural):
+- **Room:** 7 m by 7 m with a 2.4 m ceiling.
+  - Wood-panel walls (procedural plank texture), orange-brown carpet, ceiling boards with joists and copper pipes.
+  - Two small high windows with a red sky and lightning.
+  - Stairs along the back wall with a handrail, and warm light spilling from the door at the top.
+- **Game table**, under a hanging green lamp that flickers rarely and throws warm pools on the table and floor:
+  - A hand-inked dungeon map on parchment (procedural: rooms, corridors, a river, a red X).
+  - Five painted miniatures and one large monster miniature.
+  - Seven twenty-sided dice (icosahedron mesh) and four six-sided dice.
+  - A three-panel game master screen and three rule books.
+  - Lined character sheets with pencils, soda cans with no brands, and a bowl of chips.
+  - No real game names, logos or art.
+- **Around the room:**
+  - Three wooden chairs, with the player's side open.
+  - A plaid sofa and an oval rug.
+  - Shelves with game boxes and books.
+  - The CRT TV prop on a cabinet showing static, with a blue glow.
+  - A water heater and cardboard boxes.
+- **String lights** run along three walls in two flicker groups, with coloured washes on the walls.
+- **Walkie-talkies:** three. The one on the table blinks a red LED and plays random static bursts (new `VCRandomAudio`).
+- **Upside Down:** a glowing crack in the back-left corner with 12 vines spreading over both walls.
+- **Dust** spores drift in the air.
+- **Cost:** about 56k triangles and 196 renderers. Only one environment is active at a time.
+
+**Notebook menu:**
+- A lined, hole-punched notebook page, tilted 1.5 degrees, with a shadow and two tape strips.
+- The title "SAVE THE HAWKINS" is in red Permanent Marker (Apache 2.0). Other text is in blue-ink Patrick Hand (OFL). Both are bundled with their licence files.
+- Header "Campaign notes - session 1 / Nov. 1986", and a footer with a blinking cursor.
+- **Buttons:**
+  - Hand-drawn wobbly ink boxes; hovering lays a yellow highlighter fill and shows a red marker arrow.
+  - `VCMenuButtonFx` gained `labelHover` and `edgeHover` colours.
+- Panels switch with a soft fade (`VCHomeMenu.stutterSwitch` false). The settings dim colour is configurable (`dimColour`).
+
+**Fixes during the build:**
+- `Mathf.SmoothStep(a, b, t)` interpolates between a and b; it is not GLSL's smoothstep. Two textures used it wrongly:
+  - The notebook frame alpha came out as 0, so the outlines were invisible.
+  - The lab LED dots came out dim.
+  - Both now use `SmoothStep(0, 1, InverseLerp(a, b, x))`.
+  - The gate tear texture keeps its old (approved) look.
+- Non-tiling UI and decal textures are now imported uncompressed with no resize. ASTC compression had wiped the thin ink lines.
+
+**Tested in editor Play Mode:**
+- Screenshots of the room, the table close-up and the menu, including hover.
+- Start turns the lights out and loads "Vecna Curse".
+- No errors.
+
+**Not tested:** the headset, real ray hover, Quest frame rate.
+
+**Follow-up 1 (owner feedback):**
+- **TV static did not line up with the screen.** The CRT model's screen faces +Z, not -Z, so the TV was turned to face the wall. It now turns -90 degrees. The static quad is sized and placed from the model's own `screenReflect` mesh, 4 mm in front of the glass. Checked in a screenshot.
+- **Map flickered when moving the head.** There were two causes:
+  - Depth fighting with the additive light pool, which sat 4 mm above the map. The pool moved up to 3 cm above the table, and the map is 4 mm above the wood.
+  - Shimmer in the thin ink lines. The map texture now uses trilinear and 8x anisotropic filtering with mipmaps.
+  - Not yet confirmed in the headset.
+
+### Session 21 (2026-12-17): Milestone 12c, the mall after hours
+
+**New file:** `VecnaCurseHomeMall.cs` (partial `VecnaCurseHomeBuilder`).
+- `Home.unity` now has three environments.
+- `forceIndex` is 2, so the mall shows for the 12c headset test.
+
+**Mall:** "Maplewood Mall". The mall and store names are original; it is not based on any show's mall.
+- **Layout:** a two-level concourse, 12 m wide and 27 m long.
+  - Checkered floor, balconies with glass balustrades and brass rails, and columns.
+  - A skylight with a red sky and lightning.
+  - Twin escalators up to a bridge at the far end.
+- **Ten stores**, each with a neon name sign on the fascia (Monoton font, TMP glow), a coloured floor pool and a wall wash:
+  - Moonlight Video, Cherry Bomb Records, Galaxy Arcade, Sunset Shoes, Book Nook.
+  - Tony's Pizza, Frosty Cones, Volt Electronics, Totally Tubular, Mall Cinema.
+- **Grates:** roll-down grates are closed to different heights, with a dim coloured interior behind each.
+- **Failing signs:** two blink with a spatial buzz (`VCBlink`).
+- **Neon:** pink and cyan tubes along the balcony edges, plus an under-glow.
+- **Concourse furniture:** a still fountain, four palms in planters, benches, bins, a directory board and a phone booth.
+- **Upside Down:** 18 vines and a smouldering red glow over the far-left storefront.
+- **Atmosphere:** spores, a drone room tone, and a purple ambient light and fog look.
+- **Cost:** about 7.5k triangles and 83 mesh renderers, not counting the text meshes.
+
+**Neon menu skin:**
+- A dark panel with a pink outer and a cyan inner neon tube (bright core with layered halo strips).
+- The title is in Monoton with a pink glow and a rare neon stutter. Other text is in Audiowide with a cyan glow.
+- **Buttons:** cyan tubes at rest; on hover they turn pink with a pink fill and a marker.
+- Panels switch with a stutter. The footer blinks.
+- **Fonts:** Monoton and Audiowide (both OFL) are bundled with their licence files.
+
+**Start:** `VCLightsOut` with a neon buzz and a snap. The signs, tubes and pools die one by one, then the screen goes black and the game loads.
+
+**Fixes during the build:**
+- The store recesses showed the background through them, so floors, outer walls and end-wall fills were added.
+- Columns, palms and the directory board blocked the opening view, so they were moved.
+- Signs overflowed, so they now auto-size.
+
+**Tested in editor Play Mode:**
+- Screenshots of the concourse, the menu, the storefronts and the far end.
+- Start loads "Vecna Curse".
+- No errors.
+
+**Not tested:** the headset, real ray hover, Quest frame rate.
+
+### Session 22 (2026-12-17): Milestone 12d, the school gym
+
+**New file:** `VecnaCurseHomeGym.cs` (partial `VecnaCurseHomeBuilder`).
+- `Home.unity` now has four environments.
+- `forceIndex` is 3, so the gym shows for the 12d headset test.
+
+**Gym:** an original school, the "Hawkins Comets", at night after a spring dance.
+- **Hall:**
+  - 18 m by 24 m with a 7.5 m roof.
+  - Maple plank floor with court lines, painted keys and a centre circle, all as thin raised strips with no z-fighting.
+  - Cinder-block walls with a red stripe, a steel truss ceiling, and high windows with a red sky and lightning.
+- **Bleachers:** six rows on each side with rails.
+- **Hoops:** at both ends, with backboard, rim and net strands.
+- **Scoreboard** in DotGothic16 dot-matrix (OFL):
+  - "HAWKINS COMETS", HOME 00 / GUEST 00 and PERIOD 4.
+  - The clock blinks 00:00.
+- **High-bay lamps:** ten, with floor pools. One is dead and one is failing.
+- **Dance leftovers:**
+  - Four banners: SPRING FLING '86, GO COMETS!, CLASS OF '87, STATE CHAMPS 1982.
+  - Crepe streamers swagged across the hall.
+  - Balloons, some stuck to the trusses and some fallen.
+  - A slowly spinning mirror ball.
+- **Props:** a ball rack and loose balls, gym mats, stacked folding chairs, a ladder, and the exit sign.
+- **Upside Down:** a glowing crack through the centre circle, with 14 vines crawling to and up the bleachers. Spores in the air.
+- **Cost:** about 39k triangles and 224 renderers.
+
+**Scoreboard menu skin:**
+- A red-trimmed black face with a faint grid of unlit LED dots and corner bolts.
+- The header shows HOME 00, a blinking clock and GUEST 00.
+- All lettering is dot-matrix: a white title, amber text and red accents.
+- **Buttons:** amber framed cells that turn red on hover. The hover sound is a tick.
+- Panels switch with a stutter.
+
+**Start:** `VCLightsOut` with a buzzer and a hit. The lamps, scoreboard and crack die out, then the screen goes black and the game loads.
+
+**Tested in editor Play Mode:**
+- Screenshots of the court and the menu, and a side view of the banners.
+- Start loads "Vecna Curse".
+- No errors.
+- Fallen balloons were moved off the player's path.
+
+**Not tested:** the headset and Quest frame rate.
+
+**12e question:** the owner asked about switching environments every 10 s. Recommended 90 s instead, with no switch while the Guide or Settings page is open, plus a 10 s debug option. Awaiting the owner's choice.
+
+### Session 23 (2026-12-17): Milestone 12e, environment switching
+
+**Owner decision:** the room changes every 90 s while the Home scene is open (not 10 s).
+
+**`VCHomeEnvironments`:**
+- `forceIndex` is now -1, so each visit starts in the next environment: lab, basement, mall, gym, then round again. The visit count is stored in `PlayerPrefs` (`VC_HomeEnvironmentVisit`).
+- New fields: `switchSeconds` (90), `quickTest` (uses 10 s for checks), `switchSource` and `switchClips` (crackle and buzz).
+- **Transition:**
+  1. The screen flickers through the fader, with a sound.
+  2. It fades to black over 0.4 s.
+  3. The next environment comes in with its look and its own menu skin, and the menu snaps in front of the head.
+  4. After a 0.35 s hold, the screen fades back in over 0.9 s.
+- **Waiting:** no switch while the menu is `Busy` (new `VCHomeMenu.Busy`: Guide or Settings open, or the game starting). It retries every 5 s.
+
+**Tested in editor Play Mode with `quickTest`:**
+- Switches went lab, basement, mall, gym, lab, basement.
+- With the Guide open, no switch happened for 16 s (the timer held).
+- No errors.
+
+**Not tested:** how the transition feels in the headset, and frame time at the moment of the switch.
+
+Milestone 12 (Home) is complete apart from the owner's headset checks.
+
 ## Audit findings
 
 ### Tooling
