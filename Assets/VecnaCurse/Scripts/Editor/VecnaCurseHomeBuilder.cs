@@ -1257,7 +1257,7 @@ public static partial class VecnaCurseHomeBuilder
         GameObject guide = Group(rect, "GuidePanel");
         Label(guide.transform, "Heading", "GUIDE", titleFont, 56f, Color.white, new Vector2(0f, 235f), new Vector2(860f, 80f)).fontSharedMaterial = neonSmall;
         TMP_Text body = Label(guide.transform, "Body",
-            "<color=#FF6A50>CONTROLS</color>\nLEFT STICK ...... WALK\nRIGHT STICK ..... TURN\nTRIGGER ......... SELECT / USE\nGRIP ............ GRAB\n\n" +
+            "<color=#FF6A50>CONTROLS</color>\nLEFT STICK ...... WALK\nRIGHT STICK ..... TURN\nTRIGGER ......... SELECT / USE\nGRIP ............ GRAB\nLEFT WRIST ...... RAISE TO SEE YOUR WATCH:\n                  OBJECTIVE, HEALTH, CURSE, ITEMS\nTAP WATCH ....... REREAD THE CASE FILE\n\n" +
             "<color=#FF6A50>OBJECTIVE</color>\nA CURSE IS SPREADING THROUGH HAWKINS.\nFIND THE CREEL HOUSE, FOLLOW THE CLUES\nAND BREAK VECNA'S CURSE.",
             monoFont, 30f, new Color(0.8f, 0.95f, 0.82f), new Vector2(0f, 10f), new Vector2(760f, 380f));
         body.alignment = TextAlignmentOptions.Left;

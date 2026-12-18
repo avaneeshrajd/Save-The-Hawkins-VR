@@ -59,12 +59,12 @@ public static class VecnaCurseHawkinsDressingBuilder
         SceneManager.MoveGameObjectToScene(root, scene);
 
         PlaceCars(root.transform, prefabs);
-        PlaceBicycles(root.transform, prefabs.Bicycle);
+        // Owner (Session 27): no bicycles on the road in the normal-night street.
         PlacePolesAndWires(root.transform, prefabs);
         PlaceNewspapers(root.transform, prefabs.Newspaper);
         PlaceLeaves(root.transform, meshes["LeafCluster"]);
         PlaceBarriers(root.transform, prefabs.Barrier);
-        PlaceStoryProps(root.transform);
+        // Owner (Session 27): the TV and cassette player on the road were removed.
         AddStreetLightFlicker();
         AddAsh(scene);
 
@@ -259,9 +259,30 @@ public static class VecnaCurseHawkinsDressingBuilder
     static void PlaceCars(Transform parent, Prefabs prefabs)
     {
         Transform group = Group(parent, "VC_AbandonedCars");
-        Place(prefabs.SedanRed, group, new Vector3(2.2f, 0.02f, 38f), new Vector3(0f, 18f, 0f));
-        Place(prefabs.SedanTeal, group, new Vector3(-10.5f, 0f, 62f), new Vector3(0f, 95f, 0f));
-        Place(prefabs.SedanTeal, group, new Vector3(-2.4f, 0.02f, 96f), new Vector3(0f, -160f, 0f));
+        // Owner-supplied car models (Chapter 1 prefabs) replace the old procedural sedans.
+        var rusty = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/VecnaCurse/Prefabs/Chapter1/VC_Car_Rusty.prefab");
+        var hudson = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/VecnaCurse/Prefabs/Chapter1/VC_Car_Hudson.prefab");
+        // Owner (Session 27): no parked cars in normal Hawkins. The abandoned Hudson only appears in the
+        // Upside Down, beside its road.
+        if (hudson != null) Place(hudson, group, new Vector3(-6.5f, 0f, -668f), new Vector3(0f, 95f, 0f)).name = "VC_Car_Hudson_UpsideDown";
+    }
+
+    /// <summary>Gives one car its own copy of its material, multiplied by a paint colour.</summary>
+    internal static void TintCar(GameObject car, string materialName, Color paint)
+    {
+        string path = "Assets/VecnaCurse/Models/Chapter1/Materials/" + materialName + ".mat";
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        foreach (Renderer r in car.GetComponentsInChildren<Renderer>(true))
+        {
+            if (mat == null)
+            {
+                mat = new Material(r.sharedMaterial);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetColor("_BaseColor", paint);
+            EditorUtility.SetDirty(mat);
+            r.sharedMaterial = mat;
+        }
     }
 
     static void PlaceBicycles(Transform parent, GameObject bicycle)

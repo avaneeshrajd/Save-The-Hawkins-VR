@@ -99,7 +99,7 @@ public static class VecnaCurseCreelInteriorBuilder
     };
 
     /// <summary>Closed doors that show a prop instead of the kit door leaf.</summary>
-    static readonly HashSet<Vector2> NoLeaf = new HashSet<Vector2> { new Vector2(0f, 16f) };
+    static readonly HashSet<Vector2> NoLeaf = new HashSet<Vector2> { new Vector2(0f, 16f), new Vector2(1f, 9f) }; // (1, 9): the locked basement door is built by VecnaCurseAct2Builder
 
     struct Placement
     {
@@ -116,6 +116,8 @@ public static class VecnaCurseCreelInteriorBuilder
         }
     }
 
+    // Act 2 (Session 27): the dining sideboard, clock-room sideboard, bedroom wardrobe and the old grandfather
+    // clock prop were removed; VecnaCurseAct2Builder places the owner's openable furniture and puzzle clock.
     // Kit furniture. Pivot at the back centre on the floor, front toward local +Z; yaw turns it.
     static readonly Placement[] Furniture =
     {
@@ -144,7 +146,6 @@ public static class VecnaCurseCreelInteriorBuilder
         new Placement("DiningChair", 4.85f, 0f, 4.8f, 70f),
         new Placement("DiningChair", 7.15f, 0f, 3.2f, -90f), new Placement("DiningChair", 7.4f, 0f, 4.3f, -115f),
         new Placement("DiningChair", 6.0f, 0f, 2.05f, 0f), new Placement("DiningChair", 6.0f, 0f, 5.95f, 180f),
-        new Placement("Sideboard", 6f, 0f, 8f - WallT, 180f),
         new Placement("Mirror", 3f + WallT, 1.0f, 2f, 90f, false),
         new Placement("Chandelier", 6f, Height, 4f, 0f, false),
         // Hall
@@ -157,14 +158,12 @@ public static class VecnaCurseCreelInteriorBuilder
         new Placement("VeinPatch", 5.7f, 0.9f, 16f - WallT, 180f, false, 0.8f),
         new Placement("DiningTable", 4f, 0f, 10f + WallT + 0.08f, 0f),
         new Placement("DiningChair", 4f, 0f, 11.9f, 180f),
-        new Placement("Sideboard", 1f + WallT, 0f, 11f, 90f),
         new Placement("Chandelier", 4f, Height, 13f, 0f, false, 0.8f),
         new Placement("Rug", 4f, 0.005f, 13.4f, 90f, new Vector3(0.8f, 1f, 0.7f), false),
         // Bedroom
         new Placement("Bed", -4f, 0f, 16f - WallT, 180f),
         new Placement("SideTable", -5.4f, 0f, 16f - WallT, 180f),
         new Placement("SideTable", -2.6f, 0f, 16f - WallT, 180f),
-        new Placement("Wardrobe", -7f + WallT, 0f, 11.2f, 90f),
         new Placement("Rug", -4f, 0.005f, 12.6f, 0f, new Vector3(0.75f, 1f, 0.75f), false),
         new Placement("FloorLamp", -1.55f, 0f, 15.4f, 0f),
         new Placement("Mirror", -1f - WallT, 1.0f, 11f, -90f, false),
@@ -196,7 +195,6 @@ public static class VecnaCurseCreelInteriorBuilder
     // Downloaded props from Milestone 2 (prefabs carry their own colliders).
     static readonly Placement[] Props =
     {
-        new Placement("GrandfatherClock", 2.6f, 0f, 1.8f, -90f),
         new Placement("Flashlight", 2.6f, 0.72f, 7.0f, 30f),
         new Placement("CRTTelevision", -10.3f, 0f, 7.3f, 135f),
         new Placement("CassettePlayer", -7.2f, 0.45f, 3.95f, 160f),

@@ -20,7 +20,13 @@ public class VCChapterWelcome : MonoBehaviour
     [SerializeField] private float dayLightIntensity = 1.2f;
     [SerializeField] private float holdDaySeconds = 1.5f;
     [SerializeField] private float turnSeconds = 3.5f;
+    [Tooltip("Parent of the Hawkins street lamps; their glow and light pools switch on as the sky darkens.")]
+    [SerializeField] private Transform streetLights;
+    [Tooltip("The text follows the head gently when the player looks more than this far away from it.")]
+    [SerializeField] private float followAngle = 15f;
     [SerializeField] private AudioSource effects;
+    [Tooltip("White spores around the welcome text; cleared once the text has faded.")]
+    [SerializeField] private ParticleSystem spores;
     [SerializeField] private AudioClip typeClip;
     [SerializeField] private AudioClip hitClip;
     [SerializeField] private AudioClip thunderClip;
@@ -40,6 +46,7 @@ public class VCChapterWelcome : MonoBehaviour
         nightFogEnd = RenderSettings.fogEndDistance;
         if (keyLight != null) { nightLight = keyLight.color; nightLightIntensity = keyLight.intensity; }
         block = new MaterialPropertyBlock();
+        CollectLamps();
         foreach (TMP_Text t in lines) { t.maxVisibleCharacters = 0; t.gameObject.SetActive(true); }
         SetDay(1f);
     }
@@ -48,6 +55,18 @@ public class VCChapterWelcome : MonoBehaviour
     {
         VCScreenFader fader = VCScreenFader.Instance;
         if (fader != null) { fader.SetColour(Color.black); fader.SetAlpha(1f); }
+        if (VCCheckpoints.Resuming)
+        {
+            // Loaded from a saved checkpoint: no welcome, straight into the night scene.
+            following = null;
+            if (spores != null) spores.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            SetDay(0f);
+            yield return new WaitForSeconds(0.3f);
+            if (fader != null) yield return fader.FadeTo(0f, 1.2f);
+            yield break;
+        }
+        // URP resets particle material queues on import, so lift the spores over the fader (Overlay) here.
+        if (spores != null) spores.GetComponent<ParticleSystemRenderer>().material.renderQueue = 4001;
         // Put the text straight in front of where the player looks first.
         Transform head = Camera.main != null ? Camera.main.transform : null;
         yield return null;
@@ -58,6 +77,7 @@ public class VCChapterWelcome : MonoBehaviour
             forward.Normalize();
             transform.SetPositionAndRotation(head.position + forward * textDistance, Quaternion.LookRotation(forward));
         }
+        following = head;
         yield return new WaitForSeconds(1.2f);
 
         // 1. The two lines type out, then the neon stutters and settles.
@@ -82,6 +102,8 @@ public class VCChapterWelcome : MonoBehaviour
         yield return new WaitForSeconds(2.2f);
         for (float t = 0f; t < 0.8f; t += Time.deltaTime) { SetTextAlpha(1f - t / 0.8f); yield return null; }
         SetTextAlpha(0f);
+        following = null;
+        if (spores != null) spores.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
         // 2. Day.
         if (fader != null) yield return fader.FadeTo(0f, 1.2f);
@@ -95,12 +117,51 @@ public class VCChapterWelcome : MonoBehaviour
             yield return null;
         }
         SetDay(0f);
+        // 4. The chapter case file (before this object switches itself off, which ends the coroutine).
+        if (VCBriefing.Instance != null) VCBriefing.Instance.ShowCaseFile();
         gameObject.SetActive(false);
     }
 
     /// <summary>1 = clear day, 0 = the scene's saved night look.</summary>
+    readonly System.Collections.Generic.List<(Renderer renderer, float threshold)> lamps = new();
+    Transform following;
+
+    // Lamp glow and light-pool renderers, each lamp with its own switch-on point so they come on one by one.
+    void CollectLamps()
+    {
+        if (streetLights == null) return;
+        var random = new System.Random(7);
+        foreach (Transform lamp in streetLights)
+        {
+            float threshold = 0.3f + (float)random.NextDouble() * 0.45f;
+            foreach (Renderer r in lamp.GetComponentsInChildren<Renderer>(true))
+            {
+                string m = r.sharedMaterial != null ? r.sharedMaterial.name : "";
+                if (m.Contains("LampGlow") || m.Contains("LightPool")) lamps.Add((r, threshold));
+            }
+        }
+    }
+
+    // Lazy follow: while the welcome text shows, it drifts back in front of the player's view.
+    void LateUpdate()
+    {
+        if (following == null) return;
+        Vector3 forward = Vector3.ProjectOnPlane(following.forward, Vector3.up);
+        if (forward.sqrMagnitude < 0.01f) return;
+        forward.Normalize();
+        Vector3 toText = Vector3.ProjectOnPlane(transform.position - following.position, Vector3.up).normalized;
+        if (Vector3.Angle(forward, toText) < followAngle && !catchingUp) return;
+        catchingUp = Vector3.Angle(forward, toText) > 2f;
+        float k = 1f - Mathf.Exp(-Time.deltaTime * 4f);
+        Vector3 target = following.position + forward * textDistance;
+        transform.SetPositionAndRotation(Vector3.Lerp(transform.position, target, k),
+            Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(forward), k));
+    }
+    bool catchingUp;
+
     void SetDay(float day)
     {
+        foreach (var (r, threshold) in lamps) if (r != null) r.enabled = 1f - day >= threshold;
         RenderSettings.ambientLight = Color.Lerp(nightAmbient, dayAmbient, day);
         RenderSettings.fog = nightFogOn || day > 0f;
         RenderSettings.fogColor = nightFog;

@@ -1421,6 +1421,402 @@ The owner found the grid cards and text too small in the headset, so the grid is
   - **Checked in the editor:** basement screenshots at the top and the bottom of the scroll.
   - **Not checked:** drag-scrolling with the controller in the headset.
 
+### Session 27 (2026-12-18): owner models, car swap, welcome spores
+
+**Owner models**
+- **Source location:** the owner's source models were moved out of `Assets/Resources` (everything in `Resources` ships in the build) to `SourceAssets/Chapter1/`, outside Assets. Nothing was deleted.
+  - `SourceAssets/` is not in `.gitignore` yet. The owner should decide whether to commit it.
+- **Reduction:** Blender (headless, `blender -b`) reduced each model and exported FBX to `Assets/VecnaCurse/Models/Chapter1/`. Subdivision modifiers were stripped, and glTF textures were saved as named PNGs at a maximum of 1024 px.
+- **Import:**
+  - `Editor/VecnaCurseChapter1Models.cs` (menu "Import Chapter 1 Models") handles import:
+    - Generic rigs for the creatures and the revolver.
+    - Clip names cleaned.
+    - Locomotion clips looped.
+    - Textures capped at 1024 px.
+  - `Editor/VecnaCurseChapter1Prefabs.cs` (menu "Build Chapter 1 Prefabs") makes the prefabs in `Prefabs/Chapter1/`:
+    - URP Lit materials matched to textures by name.
+    - Each model scaled to real-world size, with its base on the ground.
+- **Triangles in Unity (source, then now):**
+
+| Model | Source | Now |
+|---|---|---|
+| Demogorgon | 14,096 | 14,096 |
+| Demodog | 206,749 | 11,998 |
+| Vecna | 142,485 | 14,999 |
+| Nail bat | 3,058 | 3,058 |
+| Revolver (Nagant) | 4,999 | 4,999 |
+| Slingshot | 9,274 | 3,996 |
+| Flare | 216 | 216 |
+| Walkman with headphones | 9,020 | 3,987 |
+| Cassette | 14,844 | 1,499 |
+| Batteries | 1,792 | 1,792 |
+| Ammo box | 82,602 | 1,891 |
+| First aid kit | 12,566 | 2,991 |
+| Wall phone | 10,698 | 2,493 |
+| Mirror | 119,778 | 2,998 |
+| Walkie-talkie | 1,238 | 1,238 |
+| BMX | 118,300 | 5,981 |
+| Hudson car | 14,345 | 14,345 |
+| Rusty car | 40,000 | 11,999 |
+
+- **Choices:**
+  - **Demogorgon:** "demogorgon (1)" was chosen over "demogorgon-with-dbd-animations". It is within budget (14k against 36k) and has clean, usable clips: Idle, IdleHunt, Run, RunHunt, Swing, Hit, Stun, Pounce, PounceHit, Search, Mori, Portal*, Fall and Land.
+  - **Revolver:** revolver 2 (Nagant, 5k, separate parts plus a Reload action) was chosen over revolver 1 (16.6k, 40 parts).
+  - **Truck:** the abandoned truck (2.5M triangles) broke apart when reduced to 17k, so it is not used. Its source is kept.
+- **Known issues:**
+  - The **demodog has no animation**: its two actions are one frame each. It needs procedural bone animation (planned for the Demodog AI milestone) or an animated model from the owner.
+  - The revolver and first-aid kit materials look wrong. Fix them at their milestones.
+- **Licence warning:** the demogorgon (both versions) and Vecna appear to be extracted from *Dead by Daylight*. The evidence is the `QK_`/`K42_` names and Mori/pallet-stun clips.
+  - This breaks the master brief's no-ripped-assets rule, so they are placeholders only and must be replaced before any public release.
+  - The demodog file is labelled "RodeoFX", and its licence is unknown.
+
+**Car swap:** the three procedural sedans on the Hawkins street are replaced by the owner's cars: rusty car at z 38 and z 96, Hudson at z 62.
+- `VecnaCurseHawkinsDressingBuilder.PlaceCars` now uses the new prefabs.
+- The scene was patched directly and saved.
+- **Checked in the editor:** street screenshot.
+- The Hudson is reserved for the Upside Down with vines when Milestone 8 is rebuilt.
+
+**Welcome spores:**
+- The chapter welcome now has the intro's white drifting spores (`IB.AddSpores`, in local space, 28 per second) around the "CHAPTER 1 / Vecna's Curse" text.
+- They draw over the black fader: the queue is set to 4001 at runtime, because URP resets particle material queues on import.
+- They are cleared once the text has faded.
+- **Checked in Play Mode:** a screenshot shows the spores with the text. The count is 0 and the fader is at 0 once day appears. No errors.
+
+### Session 27 follow-up: owner fixes
+
+- **Street lamps:** the lamps follow the sky. `VCChapterWelcome` collects the lamp glow and light-pool renderers under `VC_StreetLights`.
+  - They are off in daylight and switch on one by one, each at its own darkness point (30–75%), as the sky turns to night.
+  - **Checked in Play Mode:** 0/5 lamps on in daylight, 5/5 at night, with a screenshot.
+- **Cars:**
+  - The models were textured in the editor (Hudson blue and rusty, rusty car cream), but the cream paint read as white, especially in daylight.
+  - The two rusty cars now have their own tinted materials, faded red (z 38) and faded teal (z 96), through `HawkinsDressingBuilder.TintCar`.
+  - Still to check: whether the cars show white on the Quest build. If so, it is a device issue and needs its own fix.
+- **Welcome text:** it was world-locked at the spot in front of the player's first view (the owner was right). It now follows lazily: when the player looks more than 15° away, it glides back in front over about half a second. It stops following when the text fades.
+  - **Checked:** after turning the rig 60°, the text returned to within 2° of view.
+
+### Milestone 15: checkpoints, save, respawn and death fade (Session 27)
+
+- **`Core/VCCheckpoints.cs`** (scene manager):
+  - **Rings:** holds the chapter's rings in order and shows only the next one.
+  - **Saving:** stores the last ring reached in `VC_Ch{n}_Checkpoint`.
+  - **Resuming:** with saved progress, the chapter starts at that ring. `Resuming` makes the welcome skip straight to night.
+  - **`Die()`:** red flash, then black, respawn at the last ring (or `ChapterStart`), then fade in.
+  - **Chapter end:** the final ring calls `VCChapterProgress.Complete` and clears the save.
+  - **Events and test menu:** `Reached` and `Respawned` events for later systems. Context-menu tests: "die now" and "clear saved checkpoint".
+- **`Core/VCCheckpointRing.cs`:**
+  - **Look:** a spinning, pulsing cyan ring on the ground, a light pool, and a light column that fades with height.
+  - **Trigger:** fires when the head is within 1.4 m (horizontal).
+  - **Reaching it:** a white flash, a chime (`VC_Intro_Flash`) and a haptic pulse, then it fades out.
+- **`Editor/VecnaCurseCheckpointBuilder.cs`:**
+  - Menu "Run Milestone 15 Checkpoint Setup".
+  - Places the first 3 Chapter 1 rings: z 36 (by the red car), z 80, and z 126 (in front of the Creel porch).
+  - The remaining rings, up to the 10 in the design, are placed with each act's content.
+- **Checked in Play Mode:**
+  - Walking into ring 1 saves 1, hides ring 1 and shows ring 2.
+  - `Die()` from z 60 shows the red flash and black, respawns at ring 1 (0.6, 36) and fades back in.
+  - Restarting Play Mode resumes at ring 1, with no welcome and the night scene.
+  - No errors.
+  - The saved test progress was cleared afterwards.
+- **Not tested:** the headset. Nothing calls `Die()` yet (health arrives in Milestone 17).
+
+### Milestone 16: wrist panel (Session 27)
+
+- **`Core/VCPlayerState.cs`** (static): health, curse and psychic energy (all 0–100), plus whether the power is unlocked, the items and the objective.
+  - Events `Changed` and `ObjectiveChanged`.
+  - It is reset by `VCCheckpoints` when the chapter starts, and health refills on respawn.
+- **`UI/VCWristPanel.cs`:** a 1980s digital-watch face ("HAWKINS-86", VT323 green LCD text, 16 × 11 cm) on top of the left wrist.
+  - **When it shows:** it fades in only when the wrist is turned toward the eyes (within 45°, closer than 0.7 m), like checking a watch.
+  - **Contents:**
+    - The objective (autosized).
+    - HP, CURSE and PSI bars. The PSI bar is hidden until the power unlocks.
+    - Item counts: BATT, AMMO, FLARE, TAPE, KEY and MED.
+  - **New objective:** a tick beep, a left-controller buzz, and a red LED that blinks for 6 s.
+- **Objectives:** each checkpoint ring now has its own objective text, shown while that ring is next. The first 3 are "Walk down the street…", "Follow the walkie static…" and "Reach the porch of the Creel House."
+- **Builder:** `Editor/VecnaCurseWristPanelBuilder.cs`, menu "Run Milestone 16 Wrist Panel Setup", builds it under the rig's Left Controller.
+- **Checked in Play Mode** (the left controller was posed by hand, because it is inactive in the editor without a tracked device):
+  - A screenshot shows the objective, the bars at 70/35/60 and the item counts.
+  - The panel fades out when the wrist is turned away (alpha 0).
+  - The console showed only the editor's "PlayerLoop called recursively" message, which also appeared in earlier sessions during MCP-driven play and was not raised by project code.
+- **Not tested:** the real wrist angle and readability in the headset.
+
+### Milestones 17a, 17b, 17c (Session 27, owner approved the recommendations)
+
+**17a: controller hands**
+- The controller models are replaced by the XR Hands sample hand models (`Assets/Samples/XR Hands/1.7.3/HandVisualizer/Models`, Unity-supplied, 2.7k triangles each). The controllers stay the input.
+- `Player/VCControllerHand.cs` curls the fingers: grip curls the middle, ring and little fingers and the thumb, and trigger curls the index finger. It reads `<XRController>{Left|Right}Hand/grip` and `/trigger`.
+  - `GripOverride` is there for held-item poses later.
+- Skin material: `Materials/Player/VC_HandSkin.mat`.
+- Builder: `Editor/VecnaCurseHandsBuilder.cs`, menu "Run Milestone 17a Controller Hands". It hides "Left/Right Controller Visual".
+- **Milestone 16 re-test with hands:** the watch moved to the back of the left wrist (controller -X side, behind the hand), with its top edge to the thumb side.
+  - It shows when raised toward the eyes and hides when turned away.
+  - The bar tracks are now dark grey, because the tinted empty curse track read as a full bar.
+  - The watch has an "X: CASE FILE" hint.
+- **Checked in Play Mode:** with the controllers posed by hand, screenshots show the left hand open, the right hand fisted with the grip override, and the watch on the wrist.
+
+**17b: chapter briefing**
+- `UI/VCBriefing.cs` and `Editor/VecnaCurseBriefingBuilder.cs` (menu "Run Milestone 17b Chapter Briefing").
+- **Case file:** "Hawkins Police Dept. case file 86-031" on generated aged paper (`Textures/VC_CaseFilePaper.png`), typewriter text (ShareTechMono) and a red CLASSIFIED stamp. It has a 3-line story and 3 goals: find the Creel House, discover what happened in 1959, break Vecna's curse.
+  - It appears after the welcome's day-to-night turn, 1.3 m in front, and closes with either trigger (after 1.2 s).
+  - It is not shown when resuming from a checkpoint.
+  - It reopens with X while the watch is raised.
+- **Lead notes:** a "NEW LEAD" note (5 s, auto-hide) shows when a ring with `leadOnReach` text is reached. The porch ring opens Act 2 with "The Creel House. The door is open. Something inside is still keeping time."
+- `VCCheckpoints.plannedRings` (10) stops the chapter completing while only 3 rings exist.
+- **Checked:**
+  - A fresh start opens the case file after the welcome (`CaseFileOpen` true), with the first objective set.
+  - Screenshots of the case file and the lead note. The stamp was moved so it no longer covers the goals.
+
+**17c: health, damage, hit feedback**
+- `Player/VCPlayerHealth.cs`:
+  - **Damage:** `Damage(amount)` (static) has a 0.6 s grace period between hits. It flashes a red vignette (a quad in front of the camera, `Textures/VC_DamageVignette.png`), buzzes both controllers and plays `VC_Intro_Hit`.
+  - **Low health:** below 30% the vignette pulses with a heartbeat that speeds up.
+  - **Regeneration:** health recovers to 40% after 6 s without damage; medkits cover the rest via `Heal()`.
+  - **Death:** at 0, `VCCheckpoints.Die()` runs, and health refills on respawn.
+- Builder: `Editor/VecnaCurseHealthBuilder.cs`, menu "Run Milestone 17c Player Health".
+- **Checked in Play Mode:**
+  - A 25-damage hit landed and a second hit within the grace period was blocked (HP 75).
+  - A 40-damage hit showed the red vignette in a screenshot (HP 35).
+  - A fatal hit ran the death sequence, then respawned at ring 1 with HP 100, and hits work again.
+  - No errors. The saved test checkpoint was cleared.
+- **Not tested:** all of 17a–17c in the headset (real grip and trigger finger curl, watch angle, case file readability, vignette comfort).
+
+### Build fix (Session 27)
+- The Quest build failed with "Failed to process scene before export: Hawkin City.unity" and "Missing Prefab Asset: Demogorgon".
+- **Cause:** `Assets/Prefab/Demogorgon.prefab`, used 23 times in Hawkin City, is a variant of `Assets/Save The Hawkins/Hawkins City Assets/demogorgon (1)/source/demogorgon-rig/source/Demogorgon.fbx` (guid b7683e9e…). That folder had been moved out of `Assets` (to Resources, then to `SourceAssets`) without its `.meta` files, so the base model was lost.
+- **Fix:** the folder was restored from git (HEAD). The variant resolves again, and all four build scenes now have zero missing references.
+- **Rule:** never move model folders that older scenes or prefabs use. Copy them instead.
+- **Separate warning:** the stale `Assets/XR/Temp` (committed in e585af4) still makes XR Simulation log "Failed to move the asset". It does not fail the build. It can be deleted when convenient.
+
+### Milestone 17d: hologram watch, watch tutorial, reminders (Session 27, owner's idea)
+- **Design:** the owner's idea is a light beam with a floating panel. The watch is a "Hawkins Lab prototype", which keeps a 1986 hologram watch believable. Nothing is copied from Ben 10: no hourglass dial and no character silhouettes.
+- **Watch:** `VC_Watch` sits on the hand's `L_Wrist` bone at local (0, 0.022, 0.01).
+  - It has a placeholder body (case, face quad, strap) under its `Body` child. Swap it when the owner's watch model arrives.
+  - Raising the watch face toward the eyes (within 45°, under 0.7 m) grows a cyan-green cone beam (`VC_WatchBeamMesh`, additive `VC_WatchBeam`). Then the 16 × 11 cm hologram flickers in about 19 cm above the watch, always turned to face the player, with a hum (`VC_Intro_Buzz`).
+  - The panel is translucent with cyan edges, a "HAWKINS LAB // PROTOTYPE" brand line and a "TAP WATCH: CASE FILE" hint.
+  - Watch face light: green blink for a new objective, red blink below 30 HP, dim green otherwise.
+  - Tapping the watch with the right index fingertip (`R_IndexTip`, 3.5 cm, 0.8 s cooldown) raises `VCWristPanel.Tapped`, which toggles the case file. X still works.
+- **Reminders:** a new objective shows a floating "NEW OBJECTIVE / CHECK WATCH" tag above the wrist until the player looks. If they haven't looked after 45 s, the watch beeps and buzzes again.
+- **Tutorial (`UI/VCWatchTutorial.cs`, once, `VC_WatchTutorialDone`):**
+  - After the case file first closes, a persistent "YOUR WATCH" note says to raise the left wrist. The tag reads "RAISE LEFT WRIST", and the controllers buzz every 3 s.
+  - On the first raise, the note hides and a "WATCH" note explains the hologram and the tap.
+  - `VCBriefing` gained the `CaseFileClosed` event, `ShowLead(text, tag, seconds)` (seconds ≤ 0 stays up) and `HideNote()`.
+- **Home:** the four How to Play guides gained the watch line (raise left wrist; tap watch to reread the case file).
+- **Checked in Play Mode:**
+  - The tutorial note shows after the case file closes, and completes on the first raise (key set, second note shown).
+  - Screenshots show the hologram facing the player, and the beam from the side.
+  - Tapping with the right fingertip opened the case file.
+  - The new-objective tag showed (alpha 1) with the wrist turned away.
+  - The Home rebuild has the wrist line in all four guides.
+  - Test keys cleared.
+- **Not tested:** in the headset (raise angle, tap reliability, hologram distance and size).
+
+### Watch model (Session 27)
+- **Model:** the owner's model `Reloj_Baja.fbx` (a round smartwatch, 730 triangles, 1 material) is already within the Quest budget, so it was not reduced.
+- **Location:** moved with Unity's own move from `Assets/Resources/smart-watch` to `Assets/VecnaCurse/Models/Watch/` (source and textures). The `.meta` files and GUIDs were kept, and it is out of `Resources`, so it no longer ships automatically. The empty `Assets/Resources/smart-watch` folder remains.
+- **Placement:** the builder uses it as `VC_Watch/Body`.
+  - Mesh axes: +Z is the face, Y the strap, and X runs through the loop. It is rotated so the face points out of the back of the hand and the loop wraps the `L_Wrist` bone (body local y -0.022). The beam starts at the face (y 0.013).
+  - Material `VC_WatchModel` (URP Lit): base, normal and emissive maps, with textures capped at 1024.
+  - The face glow (green for a new objective, red at low health) now drives `_EmissionColor` through `VCWristPanel.faceColorProperty`.
+  - The placeholder body remains as the fallback if the model is missing.
+- **Checked:** editor screenshots from above and from the side show the strap wrapping the wrist and the face on the back of the hand.
+- **Not checked:** the headset.
+
+### Watch alignment fix 2 (Session 27, after the owner's headset screenshot)
+- **The owner's screenshot showed three problems:**
+  - The text ran sideways, because its top edge pointed to the thumb.
+  - The 8.4 cm size was too small.
+  - The objective read "CHAPTER COMPLETE" after ring 3.
+- **Watch fix:**
+  - The text's top edge now points to the fingers, so it reads upright when the hand is raised palm down in front of the face.
+  - The strap now runs across the wrist.
+  - The size is back to 16 × 11 cm (scale 0.0004), the size the owner preferred.
+  - It sits on the `L_Wrist` bone at local (0, 0.027, 0.03).
+- **Objective fix:** `VCCheckpoints.pendingObjective` ("Go inside the Creel House.") now shows after the last placed ring. "Chapter complete" shows only once `plannedRings` is reached.
+- **Checked:** an editor screenshot in the owner's pose shows the watch upright.
+- **Not checked:** the headset.
+
+### Watch alignment fix (Session 27, after the owner's headset test)
+- **Problem:** the owner reported the watch was not aligned. It was 16 × 11 cm, floated about 4 cm above the hand and stuck out past the wrist, because the hand model has no forearm.
+- **Fix:** the watch is now parented to the hand model's `L_Wrist` bone, so it follows the hand exactly.
+  - Size: 8.4 × 5.9 cm (scale 0.00021).
+  - Position: flat on the back of the wrist end of the hand (local (0, 0.027, 0.04)), facing out of the back of the hand, with the thumb side as the top edge.
+  - If no hand model is present, the builder falls back to the controller.
+- **Checked:** editor screenshots from the back and from the side. The watch sits on the skin with its strap wrapping the wrist.
+- **Not checked:** whether the smaller text is readable in the headset.
+
+### Milestone 18: flashlight, batteries, pickups (Session 27)
+- **Flashlight (`Player/VCFlashlight.cs`):** the existing `VC_Prop_Flashlight` model turned so its head points along +Z, with a Rigidbody, a capsule collider, an `XRGrabInteractable` (instantaneous, attach point at the grip) and a URP spot light (intensity 150, range 25, 50°, no shadows).
+  - **Grab and switch:** the first grab gives the flashlight (`VCPlayerState.HasFlashlight`) and switches it on. The trigger toggles it with a click.
+  - **Battery:** drains in 240 s. Below 20% it flickers, with dropouts that get more frequent as it runs down. At 0% it only clicks.
+  - **Reload:** while holding it, A or X swaps in a battery from the inventory (snap sound and buzz). With no battery it gives a soft click.
+  - **Holster:** let go and after 1.2 s it returns to a hip holster (`VC_FlashlightHolster` under the XR Origin, kept at the right hip by the script). It can't be lost, and it stays lit if it was on, lighting the path ahead.
+- **Pickups (`Player/VCPickup.cs`):** reusable for ammo, flares and medkits later. A pickup bobs and turns over a warm glow pool, and grabbing it adds the item. Each has an id. Collected ids are saved, so a pickup stays gone after resuming.
+- **Builder:** `Editor/VecnaCurseFlashlightBuilder.cs`, menu "Run Milestone 18 Flashlight Setup".
+  - The flashlight lies on a dented trash can at (1.7, 0, 3.2), beside the owner's BMX dropped on its side, near the start.
+  - Four AA battery pickups (shown 2.2× real size) at z 16, 52, 88 and 116.
+  - Ring 1's objective is now "Grab the flashlight by the bike, then walk down the street."
+- **Saving:** `VCPlayerState.Save/Load` stores curse, power, flashlight, charge and items. `VCCheckpoints` saves it at each ring (`VC_Ch{n}_State`) and loads it when resuming.
+- **Watch:** a LIGHT charge bar (amber) shows once the flashlight is found. The hologram is now 400 × 320.
+- **Rendering change (project-wide):**
+  - `Mobile_RPAsset` had additional lights disabled, so no spot or point light could render. It is now per-pixel, at most 2 per object, with no additional-light shadows.
+  - `Mobile_Renderer` was switched from Forward+ to Forward. Forward+ drew stepped tile artifacts at the spot's edge, and Forward is the lighter path on Quest.
+  - The other build scenes only have a directional light, so they look the same.
+- **Checked in Play Mode:**
+  - A grab gives and lights the flashlight.
+  - A battery pickup adds 1 battery and removes itself.
+  - At 10% charge, reload brought it back to 100% and used the battery.
+  - On release it went to the holster, 0.22 m right and 0.65 m below the head.
+  - Reaching a ring saved `flashlight=1;charge=97;…;got.ch1_battery4=1`. Replaying resumed with the flashlight in the holster at 97% and that battery gone.
+  - A screenshot shows the beam on the road.
+  - Test keys cleared, no errors.
+- **Not tested:** the headset (grip feel, beam brightness on Quest, holster position, frame rate with the spot light).
+
+### Normal-night fixes (Session 27, owner's list)
+- **Night sky:** Hawkins before the gate is now an ordinary night.
+  - `Editor/VecnaCurseNormalNightBuilder.cs` (menu "Run Normal Night Fixes") generates `Textures/VC_Sky_NormalNight.png`: a 2048 × 1024 lat-long image with a deep blue gradient, about 3,000 stars and a haloed moon over the Creel House end of the street.
+  - Material `VC_Sky_NormalNight` uses Skybox/Panoramic. The first mapping guess was 180° off and was fixed after a screenshot.
+  - The `VC_Atmosphere_Hawkins` zone now uses that sky, with blue moonlight (key 0.45, aimed from the moon), blue-black fog from 18 to 150 m and no ash. Its `Apply()` also writes the scene's starting RenderSettings, which the welcome treats as "night".
+  - The Upside Down and Mindscape zones are unchanged.
+- **Flags:** the porch flags are single planes in the house mesh, so the houses facing +X culled them. `VC_Hawkins_House` is now double-sided (`_Cull` 0). Checked: the flag shows on a left-side house.
+- **Cars:** the abandoned Hudson moved to the Upside Down beside its road at (-6.5, 0, -668). The two old cars are now parked straight at the kerb (x ±3.1). This is in `PlaceCars`, so the Milestone 5 dressing build keeps it.
+- **Removed from the road:** the CRT TV and cassette player (story props) and both bicycles. Their calls in the dressing builder are now commented out. The trash can and BMX from Milestone 18 are gone too.
+- **Flashlight in the Creel House:**
+  - It now lies where the interior prop flashlight was, at (402.6, 0.76, 7). The prop is hidden.
+  - A `VCObjectiveZone` covering the interior sets "Find the flashlight. It is too dark to search the house without one." when the player enters without it.
+  - Picking it up sets "Search the Creel House. Find out what happened in 1959." (`VCFlashlight.objectiveAfterPickup`).
+  - Ring 1's objective is back to "Walk down the street. Something is wrong in Hawkins." The batteries stay on the street.
+- **Case file text:** every label now wraps inside narrower boxes (680 of 800) and auto-shrinks to 55% if long, so nothing runs off the paper. The close hint moved left, clear of the stamp.
+  - A scroll view was not used: the trigger closes the file and the sticks move and turn the player, so there is no free input to scroll with.
+- **Checked in Play Mode:**
+  - Screenshots of the starry sky with the moon over the street.
+  - The left-house flag.
+  - The case file inside its paper.
+  - Entering the interior set the find-flashlight objective, and grabbing the flashlight switched it.
+  - Bikes and story props are gone, and the Hudson is in the Upside Down.
+  - Test keys cleared.
+
+- **Rings wait for the case file:** on a new game no checkpoint ring shows until the player closes the opening case file with the trigger. The first ring then fades in over about 1 s. This matches the street lights waiting for night. On a resumed game the briefing is skipped, so the next ring shows at once (`VCCheckpoints.waitingForBriefing`, which listens to `VCBriefing.CaseFileClosed`). Checked in Play Mode: there were no rings at start, ring 1 showed after close, and on resume ring 2 showed at once.
+
+- **Yellow collectable markers:** every collectable now has a small yellow version of the checkpoint marker: a spinning ring on the ground, a 3.2 m light column and a ground glow. The pulse matches the blue checkpoint rings.
+  - Runtime: `Core/VCCollectableMarker.cs`. `Collect()` flashes white, spins fast and fades out in about 0.6 s, then destroys the marker. `HideNow()` is used when the item was collected in an earlier session.
+  - Builder helper: `VecnaCurseCheckpointBuilder.AddCollectableMarker(parent, groundPoint, radius = 0.4)`. Every later pickup (ammo, flares, tapes, keys, medkits, memory photos) should call it and set the `marker` field on `VCPickup`.
+  - The ring and column meshes are saved once per size per editor session. Saving them again replaced the asset and blanked earlier markers.
+  - Used now on the 4 batteries (marker under each pickup) and the Creel House flashlight (radius 0.45, linked via `VCFlashlight.marker`). The old dim glow pools were replaced.
+  - Checked in Play Mode at night: the yellow ring and column are visible down the street. Grabbing battery 1 removed its marker, and grabbing the flashlight removed its marker. The other markers stayed.
+
+- **Collectables wait for the case file too:** on a new game the batteries and every yellow marker stay hidden until the opening case file is closed. Then the markers fade in with the first ring. This uses the static `VCCheckpoints.WaitingForBriefing`, which `VCCollectableMarker` (an `appear` fade) and `VCPickup` (which toggles its `Visual`) read. Resumed games show them at once. Checked in Play Mode: at start all 5 markers were at 0 and the 4 battery visuals were off; after close the markers were at 1 and the visuals were on.
+
+### Act 2 milestone A: Creel House search (Session 27)
+- **Street:** the two parked rusty cars were removed. Only the Upside Down Hudson remains (`PlaceCars`).
+- **Owner furniture:** reduced and split in Blender. The script is at `/private/tmp/.../scratchpad/furn.py`; its steps are recorded here because the scratchpad is temporary. Output: `Models/Furniture/VC_*.fbx`. The sources moved out of `Resources` to `Models/Furniture/Source/`.
+
+| Model | Before | After | Moving parts |
+|---|---|---|---|
+| Cupboard (glass hutch) | 49.6k tris | 10.0k | 4 glazed upper doors |
+| Antique dresser | 17.6k (drawers and doors modelled open) | 3.9k (closed in Blender) | 5 drawers, 2 side doors |
+| Grandfather clock | 8.6k (one mesh) | 8.6k | split into hour hand, minute hand (pivot at dial centre) and trunk door (hinge pivot); hood glass panes removed |
+| Wardrobe | 1.8k (one mesh) | 1.8k | none; its doors are part of the body |
+
+- **Placement:** done by `Editor/VecnaCurseAct2Builder.cs`, menu "Run Act 2 Creel House Setup" (renamed when milestone B was added), run after the Milestone 10 interior build and Milestone 18.
+  - Clock: foyer (402.6, 0, 1.8), replacing the old prop.
+  - Cupboard: dining-room back wall, replacing the sideboard.
+  - Dresser: clock room against the hall wall, replacing the sideboard.
+  - Wardrobe: bedroom, replacing the kit wardrobe.
+  - The interior builder no longer places those four, and leaves the basement doorway (1, 9) without a kit leaf.
+- **Open by hand:** `Player/VCOpenable.cs`. Grab (grip) and pull: a hinge follows the hand around its axis, a drawer slides along it, and it stays where released.
+  - A locked one rattles with a sound and haptic.
+  - It raises `FirstOpened` and `AnyFirstOpened` at 50% open, for scares and contents in milestone B.
+  - The builder adds a hinge pivot on the outer edge and picks the outward swing direction.
+- **Materials:** in `Materials/Furniture/`.
+  - The cupboard's glazed-door material combines base colour with its opacity map (`Models/Furniture/Textures/VC_Cupboard_GlassDoor.png`), so the panes are see-through and the frames solid.
+  - The pale wood is tinted walnut.
+- **Hidden batteries:** two, in dresser drawers 3 and 4, made with `VecnaCurseFlashlightBuilder.MakeBattery`. They ride with the drawer and have a small yellow ring with no light column, so they don't give the search away.
+- **Clock trunk door:** locked (rattles) until the milestone B clock puzzle.
+- **Locked basement door:** `Core/VCLockedDoor.cs` on `VC_Act2/VC_LockedBasementDoor`.
+  - A wood leaf in the house's wood material, with a brass knob and keyhole.
+  - Red light leaks from all four gaps (glowing edges plus soft shafts into the hall), with a red floor glow and a red point light. It throbs in a heartbeat rhythm and gets stronger as the player approaches, with a low drone.
+  - Grabbing it while locked rattles it, buzzes the controller, shows a "LOCKED" note ("Something is keeping time behind this door. Find the key.") and sets the objective "The basement door is locked. Search the house for the key."
+  - `VC_Portal_BasementDown` is off until `Unlock()`, which swings the door open and switches the portal on.
+- **Checked in Play Mode:**
+  - Screenshots of the red-leaking door, the clock, the cupboard and the dresser.
+  - A simulated hand pull opened drawer 3 by 0.30 m and swung dresser door L and cupboard door OL outward.
+  - Trying the door set the objective, and `Unlock()` switched the portal on and swung the door open.
+  - Test keys cleared.
+- **Not yet:** the key, the clock puzzle (hands, photo clue), memory photos 1 and 2, decoy items and scares inside furniture (milestone B). Nothing has been tested in the headset.
+
+### Act 2 milestone B: memories, clock puzzle, keys (Session 27)
+- **Rebuild order after interior changes:** Milestone 10 rooms, then 15 checkpoints, then 17b briefing, then 18 flashlight, then "Run Act 2 Creel House Setup" (milestones A and B).
+- **Memory photos:** `Player/VCMemoryPhoto.cs`, using the owner's three images from `Assets/sprites/`. Each is framed, about 24 × 17 cm.
+  - Pick it up and hold it close to the eyes with the picture facing you (within 0.5 m, for 0.4 s). The view flashes red through `Core/VCMemoryFlash.cs`, which reuses the damage vignette quad, with a drone. A "MEMORY n / 3" note tells the story, and it can set the objective.
+  - When let go, the photo returns to its place. Seen photos are saved as `memory.n`.
+  - **Photo 1** (family): hanging on the hall's west wall.
+  - **Photo 2** (son and clock): face up in the dresser's top-left drawer and rides with it. Its back reads "7:15 / he says the clock talks to him at quarter past seven / Mother". It sets "Set the grandfather clock to the time written on the back of the photo."
+  - **Photo 3** (police): on the basement table. It sets "Something is ticking behind the basement walls. Find where it comes from.", which leads into Act 3.
+- **Clock puzzle:** `Core/VCClockPuzzle.cs`.
+  - Grab the hour or minute hand (enlarged grab boxes) and move the controller around the dial; the hand follows, with ticks and haptics. It starts at 3:40.
+  - At 7:15 (hour within 16°, minute within 12°) the hands snap and lock. A generated three-strike bong plays (`Audio/VC_ClockChime.wav`) along with a light red flash. The trunk door unlocks and swings open after 1.2 s, and the objective becomes "Take the key from inside the clock."
+  - **Hint:** 3 minutes after photo 2 with no answer, a soft chime plays and a HINT note appears.
+  - **Saving:** stored as `clock.solved`; on resume the hands are set and the trunk is open.
+  - The hand rotation direction was fixed after a screenshot showed the first version mirrored.
+- **Keys:** procedural brass and iron keys (`VCPickup`, now with optional `note`, `noteTag`, `objective` and `animate`), each with a small yellow ring and no column.
+  - **Real key** (`key.basement`): hangs inside the clock trunk. It sets "Unlock the basement door in the hall."
+  - **Decoy** (`key.old`): behind the cupboard's outer-left glass door.
+  - The watch's KEY count now adds up every `key.*` item.
+- **Locked door with keys:**
+  - With `key.basement`: "UNLOCKED – The key turns. The ticking stops." The key is used up, the door swings open, the portal switches on, and the objective becomes "Go down into the basement."
+  - With only `key.old`: "WRONG KEY – The old iron key doesn't fit this lock."
+  - **Saving:** stored as `door.basement`; resume reopens it.
+- **Scares:** `Core/VCScare.cs`.
+  - Opening photo 2's drawer makes the grandfather clock chime across the house, with a faint red flash.
+  - Opening the cupboard's centre-right door plays a crackle and the note "Something moved behind the glass."
+- **Checkpoint 4:** in the basement at (414.5, -4, 13), just past the stair arrival. Reaching it shows "The basement. The air is cold, and something behind these walls is keeping time." The next objective is "Search the basement."
+- **Checked in Play Mode** (resumed at ring 3):
+  - Photo 1's memory fired (`memory.1`, flash) and the photo returned to the wall.
+  - The clock was not solved with only the minute hand set, and was solved with both. The trunk opened and the key showed inside (screenshot). The dial read 3:40 at start after the direction fix (screenshot).
+  - The old key was taken and the door stayed locked. The real key was taken and the door unlocked, with the objective updated.
+  - Walking into the doorway teleported the player to the basement and reached ring 4 (saved checkpoint 4).
+  - Photo 2 is visible in the opened drawer, and photo 3 is on the basement table (screenshots).
+  - No errors. Test keys cleared.
+- **Not tested:** grabbing and turning the hands with real controllers, reading photo 2's back in the headset, how the chime sounds, the 3-minute hint (logic only), and Quest performance.
+
+### Act 2 headset fixes (Session 27, owner test)
+- **Cupboard doors came loose:** the four glass doors were hinged at the cupboard's own origin, not their outer edges, because the builder passed `hingeAtPivot = true`. Each now hinges on its outer edge. Checked: the pivots sit at the door edges, and the outer-left door opened 68% by a simulated hand pull with no gap (screenshot).
+- **Hidden items' rings showed through closed furniture:** `VCCollectableMarker.revealWith` (a `VCOpenable`) keeps a marker hidden until its drawer, door or case is at least 25% open. It is used by the two drawer batteries, the clock key and the cupboard's old key.
+  - The clock key's ring now lies on the trunk floor.
+  - The old key's ring sits just under the key, not below the cupboard.
+  - Checked: closed-container markers read 0 and the opened cupboard's key marker read 1.
+- **Clock door "not opening":** it is meant to stay locked until the 7:15 puzzle. Trying it now shows "LOCKED – The clock's case is locked tight. Something about the clock itself must open it." (`VCOpenable.lockedNote`).
+- **Dresser:** moved under the big round wall clock on the clock room's back wall, at (404, 0, 15.52), facing into the room.
+  - It looked white because its only texture is a black-and-white mask (no colour map). It now uses the cupboard's wood map and normal, tinted walnut. Checked in a screenshot.
+
+### Act 2 headset fixes, round 2, plus ambience (Session 27)
+- **Memory panel** (`UI/VCMemoryPanel.cs`, built by the new menu "Run Act 2 Ambience Setup" in `Editor/VecnaCurseAmbienceBuilder.cs`).
+  - Grabbing a memory photo now pops up a panel 0.8 m in front of the player: the photo shown large (unlit copy `VC_MemoryPanelPhotoN`), "MEMORY n / 3" and the story.
+  - For photo 2 the panel also shows "Written on the back: 7:15 ...", so the clue reads without turning the photo.
+  - The panel follows the view lazily and closes about 4 s after the photo is let go.
+  - The memory now fires on grab; the earlier hold-it-close-to-your-eyes check was too strict in the headset.
+  - TextMeshPro resets its position when added, so each text sits under a placed `_Holder`.
+- **Photo 2 couldn't be picked up:** the drawer's grab box covered the whole drawer, so the drawer took the grab. Drawer grab boxes are now only the 6 cm front panel, which fixes all dresser drawers.
+- **Clock door alignment:** the trunk door was hinged at the FBX origin. It now hinges on its outer vertical edge, like the cupboard doors. Checked in a screenshot.
+- **Ambience** (`Core/VCAmbience.cs`, under `VC_Ambience`):
+  - **Street:** a synthesised 20 s seamless loop of night crickets and soft wind (`Audio/VC_Amb_NightCrickets.wav`).
+  - **Inside the Creel House** (world box centre (407.5, -0.5, 9), size (40, 10, 22)): the intro drone, plus creaks, knocks, whispers and snaps from random spots behind or beside the player every 14–32 s.
+  - **After a memory photo's first grab:** 40 s of extra tension. The drone doubles, one-shots come three times as often, and the owner's `Assets/Audio/Heart Beat.mp3` loops.
+  - **Upside Down and Mindscape:** the owner's `Assets/Audio/vecna_s_theme (1).mp3`.
+  - Beds crossfade at 0.35 volume per second.
+- **Shadow runner** (`Core/VCShadowRunner.cs`):
+  - **What it is:** a dark silhouette card (generated `Textures/VC_ShadowFigure.png`) that dashes sideways 2.6 m behind the player with a synthesised whoosh.
+  - **When:** every 60–120 s in the house, and 8 s after a memory photo's first grab (4 s for photo 3).
+  - **Where it can run:** walls limit its path (raycasts). It stands at the rig's floor height and has no collider.
+  - **Checked:** in a screenshot it reads as a dark figure against the windows.
+- **Checked in Play Mode:**
+  - The photo 2 grab set `memory.2` and opened the panel with its back text.
+  - The photo 1 panel layout looked right (screenshot).
+  - The clock door opened on its edge with the key visible.
+  - The shadow runner triggered behind the player.
+  - In the house the beds read night 0.05, house 0.6 (scared) and heartbeat 0.7.
+  - No errors.
+- **Not tested:** how everything sounds in the headset, the night bed outside, the Upside Down music, and grabbing photo 2 with a real hand.
+
 ## Audit findings
 
 ### Tooling
@@ -1531,4 +1927,4 @@ Later phases follow the master brief: gameplay, enemies, VFX and audio, UI, opti
 
 ## Recommended next milestone
 
-Milestone 15: save and progress, checkpoint rings, respawn and death fade (Chapter 1 gameplay begins). Owner models list is under "Game design".
+Milestone 19: nail bat physics melee. Milestones 15 to 18 are done in the editor (Session 27). The demodog animation and the licence warnings are still open.

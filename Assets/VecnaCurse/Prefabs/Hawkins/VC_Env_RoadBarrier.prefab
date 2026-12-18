@@ -114,6 +114,7 @@ MonoBehaviour:
   steadySeconds: {x: 1.5, y: 6}
   burstSeconds: {x: 0.15, y: 0.7}
   pulsePeriod: 1.1
+  smoulderSpeed: 1.6
 --- !u!1 &5800290584237989713
 GameObject:
   m_ObjectHideFlags: 0

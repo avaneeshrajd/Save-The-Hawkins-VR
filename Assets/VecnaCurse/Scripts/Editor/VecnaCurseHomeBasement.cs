@@ -720,7 +720,7 @@ public static partial class VecnaCurseHomeBuilder
         GameObject guide = Group(pageRect, "GuidePanel");
         Label(guide.transform, "Heading", "HOW TO PLAY", markerFont, 54f, marker, new Vector2(20f, 225f), new Vector2(820f, 80f));
         TMP_Text body = Label(guide.transform, "Body",
-            "<u>Controls</u>\nLeft stick - walk\nRight stick - turn\nTrigger - select / use\nGrip - grab\n\n" +
+            "<u>Controls</u>\nLeft stick - walk\nRight stick - turn\nTrigger - select / use\nGrip - grab\nRaise left wrist - your watch\n(objective, health, curse, items)\nTap watch - reread the case file\n\n" +
             "<u>The quest</u>\nA curse is spreading through Hawkins.\nFind the Creel House, follow the clues\nand break Vecna's curse.",
             handFont, 36f, ink, new Vector2(40f, 0f), new Vector2(720f, 380f));
         body.alignment = TextAlignmentOptions.Left;

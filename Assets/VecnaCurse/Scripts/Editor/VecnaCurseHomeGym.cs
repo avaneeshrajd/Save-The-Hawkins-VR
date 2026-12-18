@@ -599,7 +599,7 @@ public static partial class VecnaCurseHomeBuilder
         GameObject guide = Group(rect, "GuidePanel");
         Dot(guide.transform, "Heading", "HOW TO PLAY", 48f, whiteMat, new Vector2(0f, 200f), new Vector2(820f, 70f));
         TMP_Text body = Dot(guide.transform, "Body",
-            "<color=#FF4030>CONTROLS</color>\nLEFT STICK - WALK    RIGHT STICK - TURN\nTRIGGER - SELECT / USE    GRIP - GRAB\n\n" +
+            "<color=#FF4030>CONTROLS</color>\nLEFT STICK - WALK    RIGHT STICK - TURN\nTRIGGER - SELECT / USE    GRIP - GRAB\nRAISE LEFT WRIST - WATCH: OBJECTIVE, HEALTH, ITEMS\nTAP WATCH - REREAD THE CASE FILE\n\n" +
             "<color=#FF4030>THE QUEST</color>\nA CURSE IS SPREADING THROUGH HAWKINS.\nFIND THE CREEL HOUSE, FOLLOW THE CLUES\nAND BREAK VECNA'S CURSE.",
             26f, amberMat, new Vector2(0f, 0f), new Vector2(800f, 340f));
         body.lineSpacing = 8f;

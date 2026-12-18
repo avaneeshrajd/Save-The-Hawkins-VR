@@ -69,6 +69,30 @@ public static class VecnaCurseChapterWelcome
         effects.playOnAwake = false;
         effects.spatialBlend = 0f;
 
+        // White spores drifting around the welcome text, as in the game's entry intro. They live in the
+        // welcome root's space (so they follow it to the player) and draw over the black fader.
+        IB.AddSpores(root.transform);
+        var spores = root.transform.Find("VC_IntroSpores").GetComponent<ParticleSystem>();
+        spores.transform.localPosition = new Vector3(0f, 0f, -0.9f);
+        ParticleSystem.MainModule sporeMain = spores.main;
+        sporeMain.simulationSpace = ParticleSystemSimulationSpace.Local;
+        sporeMain.maxParticles = 220;
+        sporeMain.playOnAwake = true;
+        ParticleSystem.EmissionModule sporeRate = spores.emission;
+        sporeRate.rateOverTime = 28f;
+        ParticleSystem.ShapeModule sporeShape = spores.shape;
+        sporeShape.scale = new Vector3(5f, 3f, 3f);
+        ParticleSystem.VelocityOverLifetimeModule sporeDrift = spores.velocityOverLifetime;
+        sporeDrift.space = ParticleSystemSimulationSpace.Local;
+        var sporeRenderer = spores.GetComponent<ParticleSystemRenderer>();
+        const string sporeMatPath = "Assets/VecnaCurse/Materials/Intro/VC_Ch1_WelcomeSpores.mat";
+        var sporeMat = new Material(sporeRenderer.sharedMaterial) { renderQueue = 4001 };
+        AssetDatabase.DeleteAsset(sporeMatPath);
+        AssetDatabase.CreateAsset(sporeMat, sporeMatPath);
+        sporeMat.renderQueue = 4001; // after the black fader (Overlay queue)
+        EditorUtility.SetDirty(sporeMat);
+        sporeRenderer.sharedMaterial = sporeMat;
+
         var welcome = root.AddComponent<VCChapterWelcome>();
         var so = new SerializedObject(welcome);
         SerializedProperty list = so.FindProperty("lines");
@@ -78,6 +102,10 @@ public static class VecnaCurseChapterWelcome
         so.FindProperty("dayDome").objectReferenceValue = domeRenderer;
         so.FindProperty("keyLight").objectReferenceValue = RenderSettings.sun;
         so.FindProperty("effects").objectReferenceValue = effects;
+        so.FindProperty("spores").objectReferenceValue = spores;
+        GameObject lampsRoot = GameObject.Find("VC_StreetLights");
+        so.FindProperty("streetLights").objectReferenceValue = lampsRoot != null ? lampsRoot.transform : null;
+        if (lampsRoot == null) Debug.LogWarning("[VecnaCurse] VC_StreetLights not found; lamps will stay on in daytime.");
         so.FindProperty("typeClip").objectReferenceValue = IB.LoadClip("VC_Intro_Click.wav");
         so.FindProperty("hitClip").objectReferenceValue = IB.LoadClip("VC_Intro_Hit.wav");
         so.FindProperty("thunderClip").objectReferenceValue = IB.LoadClip("VC_Intro_ThunderClap2.wav");
