@@ -1085,6 +1085,342 @@ Plan noted (owner idea, agreed): each Home environment gets its own menu skin, w
 
 Milestone 12 (Home) is complete apart from the owner's headset checks.
 
+### Session 23 follow-up (owner headset test)
+
+**Basketballs:**
+- The gym now uses the owner's model (`Assets/Resources/basketball`) for the rack and the loose balls, with random rotations.
+- The source has 4,550 triangles per ball, about 59k for all 13. Unity's Mesh LOD generator reduces it, and LOD 2 is saved as `VC_Gym_BallLow.asset` with 1,152 triangles, about 15k for all 13.
+- The colour and normal maps are imported at a 1024 px maximum.
+- **Note:** the texture shows a real sports brand's logo. The owner should decide whether to keep it.
+
+**Quit:**
+- All four menu skins (terminal, notebook, neon, scoreboard) now have a QUIT button. The main buttons were re-spaced at 80 px to fit it.
+- `VCHomeMenu.QuitGame` fades to black, then calls `Application.Quit()`. In the editor it leaves Play Mode instead.
+
+**Tested in editor:**
+- A screenshot of the ball rack and of the gym menu with QUIT.
+- QUIT left Play Mode.
+- No errors.
+
+**Build dialog "Missing Project ID":** the project is not linked to a Unity Cloud project. It is harmless: choose Continue. To stop the dialog, link or unlink the project in Project Settings > Services.
+
+### Session 24 (2026-12-17): rename, 30 s switching, Milestone 13 chapter intro
+
+**Rename (owner decision):** the game title is now "Hawkins : Upside Down".
+- Changed in all four Home menu titles, which now auto-size, and in the trailer card.
+- `productName` is now `Hawkins : Upside Down`.
+- Editor menu paths ("Save The Hawkins/...") and the folder name are unchanged.
+- **Note:** "Hawkins", "Upside Down" and "Vecna" are associated with Netflix's Stranger Things. The owner was told about the store and IP risk and chose this name.
+
+**Home switching:** every 30 s (owner decision); it was 90 s.
+
+**Milestone 13: Chapter One entry cutscene**
+- New scene `Chapter One Intro.unity`, built by "Run Milestone 13 Chapter Intro Build" (`VecnaCurseChapterIntro.cs`).
+- Home Start now loads this scene (`VCHomeMenu.nextScene`). The scene then loads "Vecna Curse".
+- **Sequence** (`VCChapterIntro`; the player stands still throughout):
+  1. On black, a typewriter caption in VT323: "HAWKINS, INDIANA / NOVEMBER 6, 1986 / 7:42 AM". It is drawn over the fader (Overlay+1, no depth test).
+  2. Fade in on a country road at sunrise:
+     - An asphalt road with centre dashes and edge lines, gravel shoulders, and grass fields.
+     - Telephone poles with sagging wires, a split-rail fence, and about 130 low-poly trees (icosahedron crowns).
+     - A barn, a water tower, a gradient dawn sky with the sun, and light haze.
+     - A green wooden "WELCOME TO HAWKINS" sign with an original slogan.
+  3. The card fades in: "CHAPTER ONE" (Audiowide), then "VECNA'S CURSE" (Benguiat red glow) types out letter by letter with a hit.
+  4. The omen: a clock tick speeds up, thunder rolls, the sky and sun shift to red with flickers, and the title flickers.
+  5. A red flash, black, then "Vecna Curse" loads, fading in through the fader.
+- **Skip:** hold B or Y (Escape in the editor) for 2 s; a progress bar fills under the "HOLD B / Y TO SKIP" hint.
+- **Cost:** about 22k triangles and 37 renderers. The first version had 100k because of sphere tree crowns.
+
+**Tested in editor Play Mode:**
+- The caption showed over black, the road and card appeared, the full run loaded "Vecna Curse", and the Home lab menu showed the new title.
+- No errors.
+
+**Not tested:** the headset, the B/Y skip on a controller, and audio levels.
+
+### Session 24 follow-up: Milestone 13 replaced by the owner's simpler version
+
+- **Removed** (the owner did not like the separate cutscene): the `Chapter One Intro` scene, its builder and `VCChapterIntro`, plus their `VC_Ch1_` road materials, meshes and textures, and the build-settings entry. Home Start loads "Vecna Curse" directly again.
+- **New:** "Run Milestone 13 Chapter Welcome Setup" (`VecnaCurseChapterWelcome.cs`) adds `VC_ChapterWelcome` and `VC_DayDome` to the Vecna Curse scene. It can be re-run.
+- **On entering the scene** (`VCChapterWelcome`):
+  1. On black, "CHAPTER 1" then "Vecna's Curse" type out in Benguiat with a red neon face, a white neon outline and a red glow, at 2.5 m in front of the first view. They are drawn over the fader. The neon stutters with a hit, holds, then fades.
+  2. The black lifts on a clear day:
+     - A transparent day-sky dome (child of the camera, inside the 200 m far clip) covers the night skybox.
+     - The mist is pushed beyond the far clip.
+     - The light is bright and warm.
+  3. After a 1.5 s hold and a thunder roll, over 3.5 s the dome fades out to the scene's own night skybox, the mist rolls in to the saved fog distances (12 to 135), and the ambient and key light return to the saved night values. The night look is read from the scene at Awake, so it is restored exactly.
+- **Tested in editor Play Mode:**
+  - The text renders over black.
+  - Forcing the day state shows a blue sky, bright light and no mist.
+  - The end state is the scene's night with mist.
+  - No errors.
+- **Not tested:** the headset, and the full run from Home with the carried fader.
+
+### Home music (owner request)
+
+- `Assets/Audio/Home_Scene_Audio.mp3` (26 s, supplied by the owner) now loops as 2D music for all four Home environments.
+  - It plays from a `Music` source on `VC_HomeEnvironments` at volume 0.5, so it continues through room switches.
+  - It is imported as Streaming Vorbis (quality 0.6) to save Quest memory.
+- Each environment's own room tone still plays under it.
+- **Checked in the editor:** the clip is assigned, looping and set to play on awake.
+- **Not tested:** the music level in the headset.
+
+## Game design (owner approved, Session 25, 2026-12-17)
+
+Discussion only this session. No code changed. Work starts in the next session.
+
+### Goals
+- Each chapter gives at least 2 hours of continuous play.
+- Each chapter is split into checkpoints. Difficulty rises as the player nears the final checkpoint.
+- The content is inspired by the Stranger Things series, mixed with original ideas.
+- The 2 hours come from about 70 minutes of hand-built main path and about 50 minutes of reusable systems: searching, combat waves, puzzle variations and side collectibles. These get harder near the end: more enemies, fewer batteries, a faster curse meter and tighter timers.
+
+### Owner decisions
+1. **Combat:** nail bat, flashlight, slingshot, flares, and a gun.
+   - The gun is a 1980s revolver, found mid Chapter 1 (Act 3).
+     - It has 6 rounds and very scarce ammo, so it stays a last resort and keeps the horror tension.
+     - VR reload: swing out the cylinder, load the rounds, flick it shut.
+   - A pump shotgun arrives in Chapter 2 or later.
+2. **Curse meter and Walkman:** yes.
+   - The curse rises in dark or cursed places.
+   - As it rises: headaches, red visions, clock chimes, and finally levitation in VR.
+   - Playing a cassette on the Walkman lowers the curse but uses batteries.
+3. **Death:** restart from the last checkpoint.
+4. **Telekinesis:** reaching 60% of a chapter's checkpoints unlocks one telekinesis power. Each chapter adds a new one, and earlier powers carry forward.
+   - The powers cost energy: a nosebleed meter that refills slowly, so they cannot be spammed.
+   - Proposed order:
+     - Ch1: Push, a force blast that knocks back demodogs and doors.
+     - Ch2: Pull or grab, to bring distant objects or keys to the hand.
+     - Ch3: Hold, to freeze an enemy in mid-air for a few seconds.
+     - Ch4: Throw, to lift and hurl heavy objects.
+     - Ch5: Shield, a burst that clears vines and shields the player.
+5. **Chapters (all five kept):**
+   1. Vecna's Curse: Hawkins, the Creel House, the Upside Down, the Mindscape.
+   2. The Mall (Maplewood): a secret underground lab, people taken over by the Mind Flayer, a fireworks fight, an escape through the elevator shaft.
+   3. The Lab: break into Hawkins Lab, a gate surge. Ties in with the 12a Home lab.
+   4. School Night: a gym siege after the dance, a demodog swarm, the tunnels under Hawkins.
+   5. The Upside Down War: every tool, the final gate, the last battle with Vecna.
+   - The four Home environments work as teasers for chapters 2 to 4.
+6. **Home chapter select:**
+   - Start opens a chapter panel showing all five chapters with names and images.
+   - Only Chapter 1 can be clicked at first. Locked chapters are greyed out with a lock and cannot be clicked.
+   - Finishing a chapter unlocks the next. Progress is saved (`VC_ChapterUnlocked`, and later a save file).
+   - The panel must exist in all four Home menu skins: terminal, notebook, neon and scoreboard.
+   - The chapter images must be original: owner-supplied, or made for the project. No frames from the show.
+
+### Core systems (built once, reused by every chapter)
+- **Wrist panel:** objective, health, curse level, telekinesis energy and inventory.
+- **Checkpoint rings:** saving, a respawn point, and a death fade.
+- **Health and damage**, with hit feedback (red vignette and haptics).
+- **Flashlight:** battery drain and pickups. The beam stuns and repels demodogs.
+- **Nail bat:** physics melee using swing speed.
+- **Slingshot:** pull with two hands. It distracts enemies and does weak damage.
+- **Flares:** pull to light, throw. They light up an area, and Demogorgons fear fire.
+- **Revolver:** 6 rounds, VR reload, scarce ammo.
+- **Curse meter and visions**, the Walkman, and cassette pickups.
+- **Telekinesis:** the energy meter and Push in Chapter 1.
+- **Enemies:**
+  - Demodog packs: fast, they flank, they fear light.
+  - Demogorgon: hunts by sound. The player can hide or distract it.
+  - Vines: grab and trap the player. Cut free with the bat.
+- **Search and puzzles:** drawers, keys, codes, radio tuning, and Christmas-light messages.
+
+### Chapter 1 flow: Vecna's Curse (about 2 hours, 14 checkpoints)
+- **Act 1, sunny Hawkins (about 15 min, checkpoints 1 to 3):**
+  - The welcome text, then a clear day (built).
+  - Find the Walkman and flashlight at a friend's house.
+  - Follow walkie static to the Creel House. The day turns into the red storm.
+- **Act 2, Creel House (about 30 min, checkpoints 4 to 6):**
+  - Grandfather clock puzzle (set the time to open the secret room).
+  - Four memory photos tell the Creel story.
+  - First demodog ambush in the basement teaches combat.
+- **Act 3, the curse marks you (about 25 min, checkpoints 7 to 9):**
+  - The curse meter switches on.
+  - Find three cassette parts around town under visions.
+  - Revolver found.
+  - The Christmas-lights wall spells the gate location.
+  - Outdoor demodog packs in the storm.
+  - **60% reached:** the Push power unlocks.
+- **Act 4, the Upside Down (about 30 min, checkpoints 10 to 12):**
+  - Cross the gate.
+  - Stealth from a Demogorgon that hunts by sound.
+  - Collect three anchors while the packs grow and batteries run short.
+- **Act 5, Mindscape (about 20 min, checkpoints 13 and 14):**
+  - Vecna's floating lair.
+  - Smash four clocks while vines attack.
+  - Levitation scene: only the Walkman saves the player. Then escape.
+  - Chapter 2 unlocks.
+
+### Surprise and shock moments (to place through Chapter 1)
+- The player looks back and the street has silently become the Upside Down.
+- A fake checkpoint ring turns red: a trap.
+- A phone rings in an empty house, and the caller has the player's own voice.
+- A mirror reflection does not move with the player.
+- A floor collapses into the Upside Down.
+- A friend's walkie goes silent mid-sentence.
+- A Demogorgon's flower head opens behind a window.
+- The Christmas lights spell "RUN".
+- Clock chimes follow the player from room to room.
+- Real levitation in VR, with the view rising and the controllers shaking.
+
+### Chapter length (owner decision, Session 25)
+- **Rule:** each chapter takes 30 to 45 minutes of continuous play.
+  - This replaces the earlier "minimum 2 hours" goal and the 60 to 90 minute proposal.
+  - Length grows chapter by chapter, as the tools, powers and enemies pile up.
+
+| Chapter | Target | Checkpoints | Telekinesis unlock (60%) |
+|---|---|---|---|
+| 1. Vecna's Curse | 35 min | 10 | after checkpoint 6: Push |
+| 2. The Mall | 35 min | 10 | after checkpoint 6: Pull |
+| 3. The Lab | 40 min | 11 | after checkpoint 7: Hold |
+| 4. School Night | 40 min | 11 | after checkpoint 7: Throw |
+| 5. The Upside Down War | 45 min | 12 | after checkpoint 8: Shield |
+
+- **Total:** about 3 hours 15 minutes.
+- **Collectibles:** optional side collectibles add about 5 to 10 minutes per chapter but are not needed to finish.
+- **Chapter 1 act timing** (replaces the act times and checkpoints in "Chapter 1 flow" above):
+  - **Act 1, sunny Hawkins:** 5 min, checkpoints 1 and 2.
+  - **Act 2, Creel House:** 9 min, checkpoints 3 to 4.
+  - **Act 3, the curse marks you:** 8 min, checkpoints 5 to 6. The revolver is found, and Push unlocks after checkpoint 6.
+  - **Act 4, the Upside Down:** 8 min, checkpoints 7 to 8.
+  - **Act 5, Mindscape:** 5 min, checkpoints 9 to 10.
+- **Puzzle scope:** keep each puzzle short, at 1 to 3 minutes:
+  - the clock puzzle;
+  - 4 photos becomes 3;
+  - 3 cassette parts becomes 2;
+  - 3 anchors stays 3, but they are close together;
+  - 4 clocks stays 4.
+
+### Models requested from the owner (Chapter 1 and core systems; the owner provides them next session)
+- **Quest budgets:**
+  - Enemies: up to 15k triangles.
+  - Weapons and hand-held items: up to 5k.
+  - Small props: up to 2k.
+  - Textures: up to 2048 px, 1024 preferred.
+- **Format and licence:** FBX or GLB, with a licence that allows commercial use.
+- Models above the budget can be reduced with Mesh LOD, as was done for the basketball.
+
+**Must have** (rigged and animated; these cannot be made procedurally):
+1. **Demodog:** rigged, with idle, walk, run, leap attack, bite, hit react and death.
+2. **Demogorgon:** rigged, with idle, walk, run, attack swipe, roar (head opens like a flower), hit react and death.
+3. **Vecna:** the existing model needs rigging and animations: idle, float, raise-hand (the curse grip) and hurt or death.
+
+**Weapons and tools:**
+
+4. Nail bat.
+5. 1980s revolver. The cylinder must be a separate mesh for the VR reload, and loose rounds are needed.
+6. Slingshot. The band can be procedural.
+7. Road flare.
+8. Walkman, foam headphones and a cassette tape.
+9. Flashlight: the existing `VC_Prop_Flashlight` can be reused.
+
+**Pickups and props:**
+
+10. AA batteries.
+11. Revolver ammo box.
+12. First-aid kit.
+13. Rotary wall phone (for the "phone rings" scare).
+14. Old house key and skeleton key.
+15. Standing mirror.
+16. Walkie-talkie. Optional: a procedural one exists in the Home basement.
+17. Optional: a BMX bike, as set dressing at the friend's house.
+
+**Images, not models:**
+
+18. Four memory photos (the Creel story).
+19. Five chapter-select images.
+20. Each must be original or properly licensed, with no frames from the show.
+
+**Made procedurally in code (no models needed):** vines, the gate, Christmas lights, checkpoint rings, particles, the clocks to smash (the existing grandfather clock can be reused), the anchors and the wrist panel.
+
+### Chapter 1 milestone plan (each about 5%; start next session)
+1. **14:** Home chapter select panel in all four skins, with five chapter cards, lock states and saved progress. Images are placeholders until art is chosen.
+2. **15:** Save and progress system, checkpoint rings, respawn and death fade.
+3. **16:** Wrist panel: objective, health, curse, energy and inventory.
+4. **17:** Health, damage and hit feedback.
+5. **18:** Flashlight with batteries and pickups.
+6. **19:** Nail bat physics melee.
+7. **20:** Slingshot.
+8. **21:** Flares.
+9. **22:** Revolver with VR reload and ammo.
+10. **23:** Curse meter and visions.
+11. **24:** Walkman and cassettes.
+12. **25:** Pickups, inventory, drawers and keys (the search system).
+13. **26:** Demodog AI (pack, flanking, fear of light).
+14. **27:** Demogorgon AI (hunts by sound, stealth, fear of fire).
+15. **28:** Vine traps.
+16. **29:** Telekinesis Push, the energy meter, and the 60% unlock.
+17. **30 to 34:** Chapter 1 Acts 1 to 5 content (35 minutes in total): objectives, puzzles, encounters and scares, one act per milestone (split further if needed).
+18. **35:** Chapter 1 difficulty tuning, a 35-minute playthrough check, and Quest performance.
+
+The old plan items 13 to 15 (entry cutscene, sunny-to-storm, wrist panel and rings) are covered by the welcome built in Session 24 and by the new milestones 15 and 16.
+
+### Milestone 14: Home chapter select panel (Session 26, 2026-12-17)
+
+- **Start button:** Start now opens a chapter select panel instead of loading the chapter directly. This applies to all four Home skins: lab terminal, notebook, neon and scoreboard.
+  - The old "Chapter One: Vecna's Curse" subtitle under the game title is removed from all four main menus.
+- **Chapter cards:** five 16:9 picture cards, three on top and two below, built by `Editor/VecnaCurseHomeChapters.cs` (`ChapterCards`).
+  - **Images:** the owner's images `Assets/sprites/Chapter1_dp.png` to `Chapter5_dp.png`, imported at a maximum of 1024 px with mipmaps.
+  - **Labels:** "CHAPTER n" and the chapter name, in each skin's font and colours.
+  - **Effects:** hover and press effects reuse `VCMenuButtonFx`.
+  - **Back** button.
+- **Locks:**
+  - Closed chapters show a dark veil, a drawn padlock and "LOCKED".
+  - Closed cards are not interactable, and `VCMenuButtonFx` ignores hover and press on them.
+- **Progress:** `Core/VCChapterProgress.cs` reads `VC_ChapterUnlocked` (default 1). `Complete(n)` opens chapter n + 1 and will be called when a chapter's final checkpoint is cleared.
+- **Scenes:** `VCHomeMenu.chapterScenes` maps cards to scenes (`"Vecna Curse"`, then empty). A chapter also stays locked while its scene is empty.
+- **Busy flag:** `VCHomeMenu.Busy` includes the chapter panel, so environment switching waits while the player is choosing.
+- **Checked in the editor (Play Mode):**
+  - Panel screenshots in all four skins show the images, the labels and the locks on chapters 2 to 5.
+  - The Chapter 1 card loads `Vecna Curse`.
+  - The Chapter 2 card is not interactable and its lock shows.
+  - No errors.
+- **Not tested:**
+  - Headset readability of the card labels.
+  - Unlocking a later chapter (no chapter can be completed yet).
+
+### Milestone 14 follow-up: chapter carousel (owner request)
+
+The owner found the grid cards and text too small in the headset, so the grid is replaced by a carousel with a pop-out centre card.
+
+- **Centre card:** 520×293, about 2.2× the old card.
+  - It sits 45 units toward the player and has a pulsing glow behind it.
+  - It tilts up to 9° toward the controller ray (`UI/VCChapterCardTilt.cs`).
+  - The chapter name sits on a dark strip at the bottom of the image, in light text in every skin.
+- **Side cards:** shown at 48% scale, dimmed and angled 22°. The cards beyond them fade out.
+- **Moving between chapters:**
+  - The `<` and `>` arrows slide the row with the hover sound.
+  - Clicking a side card moves it to the centre.
+  - Clicking the centre card plays the chapter if it is open.
+  - A status line says "point and pull trigger to play" or "locked".
+- **Code:** `UI/VCChapterCarousel.cs` (new). The card builder is rewritten, and `VCHomeMenu.WireChapters` now calls `carousel.Init(open, onPlay)`.
+- **Checked in the editor:**
+  - Lab and basement screenshots, including the basement text fix.
+  - Next slides to the locked Chapter 2, which shows its padlock.
+  - Clicking the centre Chapter 1 card loads `Vecna Curse`.
+  - No errors.
+- **Not checked:**
+  - Mall and gym screenshots of the carousel (they use the same builder).
+  - Tilt and the headset feel. Tilt needs real pointer events, so it cannot be checked in the editor.
+- **Not added:** thumbstick left and right navigation.
+- **Panel size (owner request):** all four Home menu canvases are now 1.25× larger: `MenuScale` 0.00125, so 1.125 m × 0.875 m at 1.65 m (was 0.9 m × 0.7 m). This is about 37° of view wide.
+  - At this size the centre chapter card is 0.65 m wide.
+  - **Checked in the editor:** mall and gym screenshots at eye height. No errors.
+- **Owner follow-up:**
+  - The hover colour wash over the card picture is removed.
+  - Hovering now sends a neon streak round the card border, clockwise from the top-left corner, lap after lap (`UI/VCNeonBorderRunner.cs`: 18 fading pieces, 1100 units/s).
+  - The streak colour contrasts with each panel: bright cyan (lab), hot pink (mall) and pale amber (gym) on the dark panels, and dark ink purple on the light notebook paper.
+  - The panel size is reduced to `MenuScale` 0.001125, about 1.01 m × 0.79 m (between the old 0.9 m and the 1.125 m tried).
+  - **Checked in the editor:** lab and basement screenshots with a simulated hover show the streak.
+  - **Not checked:** real pointer hover in the headset.
+- **Owner follow-up (2):**
+  - The neon streak is slowed from 1100 to 420 units/s, about 4 s per lap.
+  - The Guide ("How to play") text in all four skins now sits in a clipped vertical scroll view (`ScrollBody`) with a thin scrollbar in the skin colour. The player can drag with the trigger or use the scrollbar.
+  - The scrollbar hides itself when the text fits:
+    - Lab, mall and gym currently fit.
+    - The basement text (487 units in a 330-unit view) scrolls.
+  - This fixes the basement text overlapping Back.
+  - **Checked in the editor:** basement screenshots at the top and the bottom of the scroll.
+  - **Not checked:** drag-scrolling with the controller in the headset.
+
 ## Audit findings
 
 ### Tooling
@@ -1195,4 +1531,4 @@ Later phases follow the master brief: gameplay, enemies, VFX and audio, UI, opti
 
 ## Recommended next milestone
 
-Start Milestone 12a, the abandoned lab gate room with the floating world-space menu, and finish it completely (owner headset test) before 12b.
+Milestone 15: save and progress, checkpoint rings, respawn and death fade (Chapter 1 gameplay begins). Owner models list is under "Game design".

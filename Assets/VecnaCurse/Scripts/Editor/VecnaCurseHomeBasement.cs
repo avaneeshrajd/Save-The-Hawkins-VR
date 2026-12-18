@@ -657,7 +657,7 @@ public static partial class VecnaCurseHomeBuilder
         var group = canvasGo.AddComponent<CanvasGroup>();
         var rect = (RectTransform)canvasGo.transform;
         rect.sizeDelta = new Vector2(900f, 700f);
-        rect.localScale = Vector3.one * 0.001f;
+        rect.localScale = Vector3.one * MenuScale;
         rect.SetPositionAndRotation(new Vector3(0f, 1.45f, 1.65f), Quaternion.identity);
         var follow = canvasGo.AddComponent<VCLazyFollow>();
         var fso = new SerializedObject(follow);
@@ -707,11 +707,15 @@ public static partial class VecnaCurseHomeBuilder
         Texture2D frame = RoughFrame();
 
         GameObject main = Group(pageRect, "Main");
-        Label(main.transform, "Title", "SAVE THE HAWKINS", markerFont, 76f, marker, new Vector2(20f, 205f), new Vector2(820f, 110f)).rectTransform.localRotation = Quaternion.Euler(0f, 0f, 2f);
-        Label(main.transform, "Chapter", "Chapter One: Vecna's Curse", handFont, 46f, ink, new Vector2(20f, 125f), new Vector2(820f, 56f));
-        NoteButton(main.transform, "Start", "Start the game", new Vector2(20f, 30f), hover, frame, 420f);
-        NoteButton(main.transform, "Guide", "How to play", new Vector2(20f, -70f), hover, frame, 420f);
-        NoteButton(main.transform, "Settings", "Settings", new Vector2(20f, -170f), hover, frame, 420f);
+        TMP_Text noteTitle = Label(main.transform, "Title", "HAWKINS : UPSIDE DOWN", markerFont, 76f, marker, new Vector2(20f, 205f), new Vector2(820f, 110f));
+        noteTitle.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 2f);
+        noteTitle.enableAutoSizing = true;
+        noteTitle.fontSizeMin = 30f;
+        noteTitle.fontSizeMax = 76f;
+        NoteButton(main.transform, "Start", "Start the game", new Vector2(20f, 40f), hover, frame, 420f);
+        NoteButton(main.transform, "Guide", "How to play", new Vector2(20f, -40f), hover, frame, 420f);
+        NoteButton(main.transform, "Settings", "Settings", new Vector2(20f, -120f), hover, frame, 420f);
+        NoteButton(main.transform, "Quit", "Quit", new Vector2(20f, -200f), hover, frame, 420f);
 
         GameObject guide = Group(pageRect, "GuidePanel");
         Label(guide.transform, "Heading", "HOW TO PLAY", markerFont, 54f, marker, new Vector2(20f, 225f), new Vector2(820f, 80f));
@@ -720,6 +724,7 @@ public static partial class VecnaCurseHomeBuilder
             "<u>The quest</u>\nA curse is spreading through Hawkins.\nFind the Creel House, follow the clues\nand break Vecna's curse.",
             handFont, 36f, ink, new Vector2(40f, 0f), new Vector2(720f, 380f));
         body.alignment = TextAlignmentOptions.Left;
+        ScrollBody(body, new Vector2(40f, -5f), new Vector2(740f, 330f), ink);
         NoteButton(guide.transform, "Back", "Back", new Vector2(20f, -230f), hover, frame, 260f);
 
         GameObject settings = Group(pageRect, "SettingsPanel");
@@ -731,7 +736,11 @@ public static partial class VecnaCurseHomeBuilder
         TMP_Text turn = settings.transform.Find("Turn/Label").GetComponent<TMP_Text>();
         NoteButton(settings.transform, "ReplayIntro", "Replay intro", new Vector2(20f, -70f), hover, frame, 520f);
         NoteButton(settings.transform, "Back", "Back", new Vector2(20f, -230f), hover, frame, 260f);
-        foreach (GameObject panel in new[] { main, guide, settings }) panel.AddComponent<CanvasGroup>();
+        GameObject chapters = Group(pageRect, "ChaptersPanel");
+        Label(chapters.transform, "Heading", "Pick a chapter", markerFont, 48f, marker, new Vector2(20f, 245f), new Vector2(820f, 64f));
+        ChapterCards(chapters.transform, handFont, 30f, ink, new Color(0.05f, 0.06f, 0.15f), new Color(0.13f, 0.18f, 0.42f, 0.9f), new Color(0.12f, 0.02f, 0.35f), new Color(1f, 0.9f, 0.15f), hover);
+        NoteButton(chapters.transform, "Back", "Back", new Vector2(20f, -238f), hover, frame, 260f);
+        foreach (GameObject panel in new[] { main, guide, settings, chapters }) panel.AddComponent<CanvasGroup>();
 
         AudioSource click = IB.AudioChild(canvasGo.transform, "Click");
         click.clip = AssetDatabase.LoadAssetAtPath<AudioClip>(ClickClipPath);
@@ -742,6 +751,7 @@ public static partial class VecnaCurseHomeBuilder
         so.FindProperty("mainPanel").objectReferenceValue = main;
         so.FindProperty("guidePanel").objectReferenceValue = guide;
         so.FindProperty("settingsPanel").objectReferenceValue = settings;
+        so.FindProperty("chaptersPanel").objectReferenceValue = chapters;
         so.FindProperty("volumeLabel").objectReferenceValue = volume;
         so.FindProperty("turnLabel").objectReferenceValue = turn;
         so.FindProperty("clickSource").objectReferenceValue = click;

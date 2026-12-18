@@ -32,7 +32,7 @@ public class VCHomeEnvironments : MonoBehaviour
     [SerializeField] private Light keyLight;
     [SerializeField] private Camera viewCamera;
     [SerializeField] private int forceIndex = -1;
-    [SerializeField] private float switchSeconds = 90f;
+    [SerializeField] private float switchSeconds = 30f;
     [SerializeField] private bool quickTest;
     [SerializeField] private AudioSource switchSource;
     [SerializeField] private AudioClip[] switchClips = new AudioClip[0];

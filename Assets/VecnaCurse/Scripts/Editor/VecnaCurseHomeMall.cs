@@ -419,7 +419,7 @@ public static partial class VecnaCurseHomeBuilder
         var group = canvasGo.AddComponent<CanvasGroup>();
         var rect = (RectTransform)canvasGo.transform;
         rect.sizeDelta = new Vector2(900f, 700f);
-        rect.localScale = Vector3.one * 0.001f;
+        rect.localScale = Vector3.one * MenuScale;
         rect.SetPositionAndRotation(new Vector3(0f, 1.45f, 1.65f), Quaternion.identity);
         var follow = canvasGo.AddComponent<VCLazyFollow>();
         var fso = new SerializedObject(follow);
@@ -450,16 +450,16 @@ public static partial class VecnaCurseHomeBuilder
         Material headMat = TextMaterial(neonFont, "VC_Mall_MenuHeading", new Color(0.75f, 1f, 1f), new Color(0f, 0.8f, 1f, 0.6f), null);
 
         GameObject main = Group(rect, "Main");
-        TMP_Text title = Label(main.transform, "Title", "SAVE THE HAWKINS", neonFont, 64f, Color.white, new Vector2(0f, 200f), new Vector2(820f, 110f));
+        TMP_Text title = Label(main.transform, "Title", "HAWKINS : UPSIDE DOWN", neonFont, 64f, Color.white, new Vector2(0f, 200f), new Vector2(820f, 110f));
         title.fontSharedMaterial = titleMat;
         title.enableAutoSizing = true;
         title.fontSizeMin = 30f;
         title.fontSizeMax = 64f;
         AddTerminalFx(title.gameObject, VCTerminalFx.Mode.Neon, 6f);
-        Label(main.transform, "Chapter", "CHAPTER ONE: VECNA'S CURSE", wideFont, 34f, Color.white, new Vector2(0f, 120f), new Vector2(820f, 50f)).fontSharedMaterial = chapterMat;
-        NeonButton(main.transform, "Start", "START", new Vector2(0f, 20f), hover, 420f);
-        NeonButton(main.transform, "Guide", "HOW TO PLAY", new Vector2(0f, -80f), hover, 420f);
-        NeonButton(main.transform, "Settings", "SETTINGS", new Vector2(0f, -180f), hover, 420f);
+        NeonButton(main.transform, "Start", "START", new Vector2(0f, 30f), hover, 420f);
+        NeonButton(main.transform, "Guide", "HOW TO PLAY", new Vector2(0f, -50f), hover, 420f);
+        NeonButton(main.transform, "Settings", "SETTINGS", new Vector2(0f, -130f), hover, 420f);
+        NeonButton(main.transform, "Quit", "QUIT", new Vector2(0f, -210f), hover, 420f);
 
         GameObject guide = Group(rect, "GuidePanel");
         Label(guide.transform, "Heading", "HOW TO PLAY", neonFont, 48f, Color.white, new Vector2(0f, 220f), new Vector2(820f, 80f)).fontSharedMaterial = headMat;
@@ -468,6 +468,7 @@ public static partial class VecnaCurseHomeBuilder
             "<color=#FF66CC>THE QUEST</color>\nA curse is spreading through Hawkins.\nFind the Creel House, follow the clues\nand break Vecna's curse.",
             wideFont, 28f, new Color(0.8f, 0.95f, 1f), new Vector2(0f, 10f), new Vector2(780f, 360f));
         body.lineSpacing = 10f;
+        ScrollBody(body, new Vector2(0f, -5f), new Vector2(800f, 330f), new Color(0.25f, 0.95f, 1f));
         NeonButton(guide.transform, "Back", "BACK", new Vector2(0f, -230f), hover, 260f);
 
         GameObject settings = Group(rect, "SettingsPanel");
@@ -479,7 +480,11 @@ public static partial class VecnaCurseHomeBuilder
         TMP_Text turn = settings.transform.Find("Turn/Label").GetComponent<TMP_Text>();
         NeonButton(settings.transform, "ReplayIntro", "REPLAY INTRO", new Vector2(0f, -70f), hover, 560f);
         NeonButton(settings.transform, "Back", "BACK", new Vector2(0f, -230f), hover, 260f);
-        foreach (GameObject panel in new[] { main, guide, settings }) panel.AddComponent<CanvasGroup>();
+        GameObject chapters = Group(rect, "ChaptersPanel");
+        Label(chapters.transform, "Heading", "SELECT CHAPTER", neonFont, 40f, Color.white, new Vector2(0f, 245f), new Vector2(820f, 60f)).fontSharedMaterial = headMat;
+        ChapterCards(chapters.transform, wideFont, 22f, new Color(0.25f, 0.95f, 1f), Color.white, new Color(0.6f, 0.97f, 1f), new Color(1f, 0.3f, 0.85f), new Color(1f, 0.2f, 0.7f), hover);
+        NeonButton(chapters.transform, "Back", "BACK", new Vector2(0f, -238f), hover, 260f);
+        foreach (GameObject panel in new[] { main, guide, settings, chapters }) panel.AddComponent<CanvasGroup>();
 
         AudioSource click = IB.AudioChild(canvasGo.transform, "Click");
         click.clip = AssetDatabase.LoadAssetAtPath<AudioClip>(ClickClipPath);
@@ -490,6 +495,7 @@ public static partial class VecnaCurseHomeBuilder
         so.FindProperty("mainPanel").objectReferenceValue = main;
         so.FindProperty("guidePanel").objectReferenceValue = guide;
         so.FindProperty("settingsPanel").objectReferenceValue = settings;
+        so.FindProperty("chaptersPanel").objectReferenceValue = chapters;
         so.FindProperty("volumeLabel").objectReferenceValue = volume;
         so.FindProperty("turnLabel").objectReferenceValue = turn;
         so.FindProperty("clickSource").objectReferenceValue = click;

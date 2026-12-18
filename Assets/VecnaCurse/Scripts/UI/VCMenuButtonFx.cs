@@ -31,6 +31,7 @@ public class VCMenuButtonFx : MonoBehaviour, IPointerEnterHandler, IPointerExitH
 
     public void OnPointerEnter(PointerEventData e)
     {
+        if (TryGetComponent(out Selectable s) && !s.interactable) return;
         target = 1f;
         if (hoverSource != null) hoverSource.Play();
         VCHaptics.Pulse(0.12f, 0.03f);
@@ -40,6 +41,7 @@ public class VCMenuButtonFx : MonoBehaviour, IPointerEnterHandler, IPointerExitH
 
     public void OnPointerDown(PointerEventData e)
     {
+        if (TryGetComponent(out Selectable s) && !s.interactable) return;
         flash = 1f;
         VCHaptics.Pulse(0.35f, 0.06f);
     }

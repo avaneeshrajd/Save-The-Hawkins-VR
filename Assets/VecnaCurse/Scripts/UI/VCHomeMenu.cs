@@ -14,6 +14,9 @@ public class VCHomeMenu : MonoBehaviour
     [SerializeField] private GameObject mainPanel;
     [SerializeField] private GameObject guidePanel;
     [SerializeField] private GameObject settingsPanel;
+    [SerializeField] private GameObject chaptersPanel;
+    [Tooltip("Scene for each chapter; empty means not built yet.")]
+    [SerializeField] private string[] chapterScenes = { "Vecna Curse", "", "", "", "" };
     [SerializeField] private TMP_Text volumeLabel;
     [SerializeField] private TMP_Text turnLabel;
     [SerializeField] private AudioSource clickSource;
@@ -30,12 +33,14 @@ public class VCHomeMenu : MonoBehaviour
 
     void Awake()
     {
-        Wire("Start", StartGame);
+        Wire("Start", () => Show(chaptersPanel != null ? chaptersPanel : mainPanel));
+        WireChapters();
         Wire("Guide", () => Show(guidePanel));
         Wire("Settings", () => Show(settingsPanel));
         Wire("VolumeDown", () => ChangeVolume(-0.1f));
         Wire("VolumeUp", () => ChangeVolume(0.1f));
         Wire("Turn", () => { VCComfortSettings.SmoothTurn = !VCComfortSettings.SmoothTurn; Refresh(); });
+        Wire("Quit", QuitGame);
         Wire("ReplayIntro", () => { if (!starting) { starting = true; VCIntroSlideshow.Replay(); } });
         foreach (Button back in GetComponentsInChildren<Button>(true))
             if (back.name == "Back") back.onClick.AddListener(() => { Click(); Show(mainPanel); });
@@ -56,13 +61,25 @@ public class VCHomeMenu : MonoBehaviour
     }
 
     /// <summary>True while the player is reading Guide or Settings, or the game is starting: the room should not switch then.</summary>
-    public bool Busy => starting || (guidePanel != null && guidePanel.activeSelf) || (settingsPanel != null && settingsPanel.activeSelf);
+    public bool Busy => starting || (guidePanel != null && guidePanel.activeSelf) || (settingsPanel != null && settingsPanel.activeSelf)
+        || (chaptersPanel != null && chaptersPanel.activeSelf);
+
+    void WireChapters()
+    {
+        if (chaptersPanel == null || !chaptersPanel.TryGetComponent(out VCChapterCarousel carousel)) return;
+        int unlocked = VCChapterProgress.Unlocked;
+        var open = new bool[VCChapterProgress.ChapterCount];
+        for (int n = 1; n <= open.Length; n++)
+            open[n - 1] = n <= unlocked && n <= chapterScenes.Length && !string.IsNullOrEmpty(chapterScenes[n - 1]);
+        carousel.Init(open, i => { Click(); nextScene = chapterScenes[i]; StartGame(); });
+    }
 
     void Show(GameObject panel)
     {
         mainPanel.SetActive(panel == mainPanel);
         guidePanel.SetActive(panel == guidePanel);
         settingsPanel.SetActive(panel == settingsPanel);
+        if (chaptersPanel != null) chaptersPanel.SetActive(panel == chaptersPanel);
         if (panel.TryGetComponent(out CanvasGroup group)) StartCoroutine(SwitchIn(group));
     }
 
@@ -118,6 +135,29 @@ public class VCHomeMenu : MonoBehaviour
         if (starting) return;
         starting = true;
         StartCoroutine(StartRoutine());
+    }
+
+    void QuitGame()
+    {
+        if (starting) return;
+        starting = true;
+        StartCoroutine(QuitRoutine());
+    }
+
+    /// <summary>Fades to black, then closes the app (in the editor, leaves Play Mode).</summary>
+    IEnumerator QuitRoutine()
+    {
+        VCScreenFader fader = VCScreenFader.Instance;
+        if (fader != null)
+        {
+            fader.SetColour(Color.black);
+            yield return fader.FadeTo(1f, 0.6f);
+        }
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 
     IEnumerator StartRoutine()

@@ -79,7 +79,7 @@ public static partial class VecnaCurseHomeBuilder
         Transform mall = BuildMall(origin.Camera);
         Transform gym = BuildGym(origin.Camera);
 
-        // Environment switcher. forceIndex -1 rotates the environment on each visit; the room also changes every 90 s while Home is open.
+        // Environment switcher. forceIndex -1 rotates the environment on each visit; the room also changes every 30 s while Home is open.
         var switcher = new GameObject("VC_HomeEnvironments").AddComponent<VCHomeEnvironments>();
         var so = new SerializedObject(switcher);
         SerializedProperty list = so.FindProperty("environments");
@@ -110,11 +110,32 @@ public static partial class VecnaCurseHomeBuilder
         so.FindProperty("keyLight").objectReferenceValue = Object.FindFirstObjectByType<Light>();
         so.FindProperty("viewCamera").objectReferenceValue = origin.Camera;
         so.FindProperty("forceIndex").intValue = -1;
-        so.FindProperty("switchSeconds").floatValue = 90f;
+        so.FindProperty("switchSeconds").floatValue = 30f;
         AudioSource switchAudio = IB.AudioChild(switcher.transform, "SwitchAudio");
         switchAudio.playOnAwake = false;
         switchAudio.volume = 0.6f;
         so.FindProperty("switchSource").objectReferenceValue = switchAudio;
+        // Home music: one looping 2D track for all four environments, on the switcher so it carries on through room changes.
+        const string musicPath = "Assets/Audio/Home_Scene_Audio.mp3";
+        if (AssetImporter.GetAtPath(musicPath) is AudioImporter music)
+        {
+            AudioImporterSampleSettings ms = music.defaultSampleSettings;
+            if (ms.loadType != AudioClipLoadType.Streaming)
+            {
+                ms.loadType = AudioClipLoadType.Streaming;
+                ms.compressionFormat = AudioCompressionFormat.Vorbis;
+                ms.quality = 0.6f;
+                music.defaultSampleSettings = ms;
+                music.SaveAndReimport();
+            }
+        }
+        AudioSource musicSource = IB.AudioChild(switcher.transform, "Music");
+        musicSource.clip = AssetDatabase.LoadAssetAtPath<AudioClip>(musicPath);
+        musicSource.loop = true;
+        musicSource.playOnAwake = true;
+        musicSource.spatialBlend = 0f;
+        musicSource.volume = 0.5f;
+        if (musicSource.clip == null) Debug.LogError("[VecnaCurse] Home music missing: " + musicPath);
         SetArray(so.FindProperty("switchClips"), new List<Object> { IB.LoadClip("VC_Intro_Crackle.wav"), IB.LoadClip("VC_Intro_Buzz.wav") });
         so.ApplyModifiedPropertiesWithoutUndo();
         lab.gameObject.SetActive(false);
@@ -1169,7 +1190,7 @@ public static partial class VecnaCurseHomeBuilder
         var rect = (RectTransform)canvasGo.transform;
         rect.sizeDelta = new Vector2(900f, 700f);
         // 1.45 m away keeps the whole panel in front of the desk (front edge at z 1.7).
-        rect.localScale = Vector3.one * 0.001f;
+        rect.localScale = Vector3.one * MenuScale;
         rect.SetPositionAndRotation(new Vector3(0f, 1.45f, 1.65f), Quaternion.identity);
         var follow = canvasGo.AddComponent<VCLazyFollow>();
         var fso = new SerializedObject(follow);
@@ -1222,15 +1243,16 @@ public static partial class VecnaCurseHomeBuilder
         Material neonSmall = TextMaterial(titleFont, "VC_Lab_TextMenuNeonSmall", new Color(1f, 0.42f, 0.34f), new Color(1f, 0.08f, 0.04f, 0.4f), null);
 
         GameObject main = Group(rect, "Main");
-        TMP_Text title = Label(main.transform, "Title", "SAVE THE HAWKINS", titleFont, 78f, Color.white, new Vector2(0f, 215f), new Vector2(860f, 110f));
+        TMP_Text title = Label(main.transform, "Title", "HAWKINS : UPSIDE DOWN", titleFont, 78f, Color.white, new Vector2(0f, 215f), new Vector2(860f, 110f));
+        title.enableAutoSizing = true;
+        title.fontSizeMin = 30f;
+        title.fontSizeMax = 78f;
         title.fontSharedMaterial = neon;
         AddTerminalFx(title.gameObject, VCTerminalFx.Mode.Neon, 1f);
-        TMP_Text chapter = Label(main.transform, "Chapter", "CHAPTER ONE : VECNA'S CURSE", crtFont, 38f, green, new Vector2(0f, 145f), new Vector2(860f, 46f));
-        chapter.fontSharedMaterial = greenGlow;
-        chapter.characterSpacing = 8f;
-        Button(main.transform, "Start", "START", new Vector2(0f, 45f), hover, 400f);
-        Button(main.transform, "Guide", "GUIDE", new Vector2(0f, -55f), hover, 400f);
-        Button(main.transform, "Settings", "SETTINGS", new Vector2(0f, -155f), hover, 400f);
+        Button(main.transform, "Start", "START", new Vector2(0f, 55f), hover, 400f);
+        Button(main.transform, "Guide", "GUIDE", new Vector2(0f, -25f), hover, 400f);
+        Button(main.transform, "Settings", "SETTINGS", new Vector2(0f, -105f), hover, 400f);
+        Button(main.transform, "Quit", "QUIT", new Vector2(0f, -185f), hover, 400f);
 
         GameObject guide = Group(rect, "GuidePanel");
         Label(guide.transform, "Heading", "GUIDE", titleFont, 56f, Color.white, new Vector2(0f, 235f), new Vector2(860f, 80f)).fontSharedMaterial = neonSmall;
@@ -1239,6 +1261,7 @@ public static partial class VecnaCurseHomeBuilder
             "<color=#FF6A50>OBJECTIVE</color>\nA CURSE IS SPREADING THROUGH HAWKINS.\nFIND THE CREEL HOUSE, FOLLOW THE CLUES\nAND BREAK VECNA'S CURSE.",
             monoFont, 30f, new Color(0.8f, 0.95f, 0.82f), new Vector2(0f, 10f), new Vector2(760f, 380f));
         body.alignment = TextAlignmentOptions.Left;
+        ScrollBody(body, new Vector2(0f, 0f), new Vector2(780f, 340f), new Color(0.8f, 0.95f, 0.82f));
         Button(guide.transform, "Back", "BACK", new Vector2(0f, -230f), hover, 300f);
 
         GameObject settings = Group(rect, "SettingsPanel");
@@ -1251,7 +1274,11 @@ public static partial class VecnaCurseHomeBuilder
         TMP_Text turn = settings.transform.Find("Turn/Label").GetComponent<TMP_Text>();
         Button(settings.transform, "ReplayIntro", "REPLAY INTRO", new Vector2(0f, -60f), hover, 520f);
         Button(settings.transform, "Back", "BACK", new Vector2(0f, -230f), hover, 300f);
-        foreach (GameObject panel in new[] { main, guide, settings }) panel.AddComponent<CanvasGroup>();
+        GameObject chapters = Group(rect, "ChaptersPanel");
+        Label(chapters.transform, "Heading", "SELECT CHAPTER", titleFont, 46f, Color.white, new Vector2(0f, 245f), new Vector2(860f, 60f)).fontSharedMaterial = neonSmall;
+        ChapterCards(chapters.transform, crtFont, 26f, new Color(1f, 0.78f, 0.72f), Color.white, new Color(0.8f, 0.12f, 0.06f, 0.8f), new Color(0.35f, 1f, 0.95f), new Color(1f, 0.3f, 0.2f), hover);
+        Button(chapters.transform, "Back", "BACK", new Vector2(0f, -238f), hover, 300f);
+        foreach (GameObject panel in new[] { main, guide, settings, chapters }) panel.AddComponent<CanvasGroup>();
 
         AudioSource click = IB.AudioChild(canvasGo.transform, "Click");
         click.clip = AssetDatabase.LoadAssetAtPath<AudioClip>(ClickClipPath);
@@ -1262,6 +1289,7 @@ public static partial class VecnaCurseHomeBuilder
         so.FindProperty("mainPanel").objectReferenceValue = main;
         so.FindProperty("guidePanel").objectReferenceValue = guide;
         so.FindProperty("settingsPanel").objectReferenceValue = settings;
+        so.FindProperty("chaptersPanel").objectReferenceValue = chapters;
         so.FindProperty("volumeLabel").objectReferenceValue = volume;
         so.FindProperty("turnLabel").objectReferenceValue = turn;
         so.FindProperty("clickSource").objectReferenceValue = click;

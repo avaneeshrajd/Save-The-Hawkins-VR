@@ -231,17 +231,19 @@ public static partial class VecnaCurseHomeBuilder
             }
         }
         // Ball rack, loose basketballs, folded mats, a stack of folding chairs and a ladder left by the decorators.
-        Material ball = GLit("Ball", new Color(0.75f, 0.32f, 0.1f));
-        Mesh sphere = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+        Material ball = BallMaterial();
+        Mesh sphere = BallMesh() ?? Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+        var spinRng = new System.Random(23);
+        Quaternion Spin() => Quaternion.Euler(spinRng.Next(360), spinRng.Next(360), spinRng.Next(360));
         Material steel = GLit("Steel", new Color(0.5f, 0.5f, 0.52f));
         Vector3 rack = new Vector3(-4.2f, 0f, 1.5f);
         Box(steel, rack + new Vector3(0f, 0.45f, 0f), new Vector3(0.5f, 0.04f, 1.4f));
         Box(steel, rack + new Vector3(0f, 0.9f, 0f), new Vector3(0.5f, 0.04f, 1.4f));
         foreach (float z in new[] { -0.68f, 0.68f }) Box(steel, rack + new Vector3(0f, 0.6f, z), new Vector3(0.5f, 1.2f, 0.04f));
         for (int k = 0; k < 10; k++)
-            Add(ball, sphere, Matrix4x4.TRS(rack + new Vector3(0f, k < 5 ? 0.6f : 1.05f, -0.52f + (k % 5) * 0.26f), Quaternion.identity, Vector3.one * 0.24f));
+            Add(ball, sphere, Matrix4x4.TRS(rack + new Vector3(0f, k < 5 ? 0.6f : 1.05f, -0.52f + (k % 5) * 0.26f), Spin(), Vector3.one * 0.24f));
         foreach (Vector3 p in new[] { new Vector3(1.8f, 0.12f, 6.5f), new Vector3(-2.6f, 0.12f, 12f), new Vector3(3.2f, 0.12f, 15.5f) })
-            Add(ball, sphere, Matrix4x4.TRS(p, Quaternion.identity, Vector3.one * 0.24f));
+            Add(ball, sphere, Matrix4x4.TRS(p, Spin(), Vector3.one * 0.24f));
         Material mat = GLit("Mat", new Color(0.15f, 0.25f, 0.55f));
         for (int k = 0; k < 4; k++) Box(mat, new Vector3(4.2f, 0.06f + k * 0.11f, 1f), new Vector3(1.2f, 0.1f, 1.8f), new Vector3(0f, k * 3f, 0f));
         Material chair = GLit("FoldChair", new Color(0.3f, 0.3f, 0.32f));
@@ -253,6 +255,100 @@ public static partial class VecnaCurseHomeBuilder
             Box(ladder, new Vector3(2.6f + x, 1.2f, 12.4f), new Vector3(0.05f, 2.5f, 0.05f), new Vector3(12f, 0f, 0f));
         }
         for (int k = 1; k < 6; k++) Box(ladder, new Vector3(2.6f, k * 0.42f, 11.6f + k * 0.09f), new Vector3(0.5f, 0.03f, 0.08f));
+    }
+
+    const string BallFolder = "Assets/Resources/basketball";
+    const string BallModel = BallFolder + "/source/Basketball_size6_SF/Basketball_size6_SF.obj";
+
+    /// <summary>
+    /// The owner's basketball model, cut down for Quest: Unity's Mesh LOD generator makes simpler versions of the
+    /// 4,550-triangle source, and the coarsest one that still looks round (about 1/4 of the triangles) is saved as
+    /// its own mesh, centred and scaled to 1 m across so it can be sized like the built-in sphere.
+    /// </summary>
+    static Mesh BallMesh()
+    {
+        string path = MeshFolder + "/VC_Gym_BallLow.asset";
+        var importer = AssetImporter.GetAtPath(BallModel) as ModelImporter;
+        if (importer == null) { Debug.LogWarning("[VecnaCurse] Basketball model missing: " + BallModel); return null; }
+        if (!importer.generateMeshLods || !importer.isReadable)
+        {
+            importer.generateMeshLods = true;
+            importer.isReadable = true;
+            importer.importAnimation = false;
+            importer.SaveAndReimport();
+        }
+        Mesh m = AssetDatabase.LoadAssetAtPath<GameObject>(BallModel).GetComponentInChildren<MeshFilter>().sharedMesh;
+        int level = Mathf.Min(2, m.lodCount - 1);
+        Vector3[] sv = m.vertices, sn = m.normals;
+        Vector2[] suv = m.uv;
+        var remap = new Dictionary<int, int>();
+        var v = new List<Vector3>();
+        var n = new List<Vector3>();
+        var uv = new List<Vector2>();
+        var tris = new List<int>();
+        using (var data = Mesh.AcquireReadOnlyMeshData(m))
+        {
+            bool wide = data[0].indexFormat == UnityEngine.Rendering.IndexFormat.UInt32;
+            var i32 = wide ? data[0].GetIndexData<uint>() : default;
+            var i16 = wide ? default : data[0].GetIndexData<ushort>();
+            for (int s = 0; s < m.subMeshCount; s++)
+            {
+                var sub = m.GetSubMesh(s);
+                var lod = m.GetLod(s, level);
+                for (int k = 0; k < lod.indexCount; k++)
+                {
+                    int at = (int)(sub.indexStart + lod.indexStart + k);
+                    int src = (wide ? (int)i32[at] : i16[at]) + sub.baseVertex;
+                    if (!remap.TryGetValue(src, out int dst))
+                    {
+                        dst = v.Count;
+                        remap[src] = dst;
+                        v.Add(sv[src]);
+                        n.Add(sn[src]);
+                        uv.Add(suv[src]);
+                    }
+                    tris.Add(dst);
+                }
+            }
+        }
+        var bounds = new Bounds(v[0], Vector3.zero);
+        foreach (Vector3 p in v) bounds.Encapsulate(p);
+        float scale = 1f / Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
+        for (int i = 0; i < v.Count; i++) v[i] = (v[i] - bounds.center) * scale;
+        var low = new Mesh { name = "VC_Gym_BallLow" };
+        low.SetVertices(v);
+        low.SetNormals(n);
+        low.SetUVs(0, uv);
+        low.SetTriangles(tris, 0);
+        low.RecalculateBounds();
+        var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (existing != null) { existing.Clear(); EditorUtility.CopySerialized(low, existing); low = existing; }
+        else AssetDatabase.CreateAsset(low, path);
+        Debug.Log($"[VecnaCurse] Basketball: source {m.triangles.Length / 3} triangles, LOD {level} saved with {tris.Count / 3}.");
+        return low;
+    }
+
+    /// <summary>Ball material from the model's colour and normal maps, imported at 1024 px for Quest.</summary>
+    static Material BallMaterial()
+    {
+        Material m = GLit("Ball", Color.white);
+        Texture2D Tex(string file, bool normal)
+        {
+            string p = BallFolder + "/textures/" + file;
+            if (AssetImporter.GetAtPath(p) is TextureImporter ti && (ti.maxTextureSize != 1024 || (normal && ti.textureType != TextureImporterType.NormalMap)))
+            {
+                ti.maxTextureSize = 1024;
+                if (normal) ti.textureType = TextureImporterType.NormalMap;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
+        }
+        Texture2D colour = Tex("Basketball_size6.jpeg", false);
+        Texture2D normalMap = Tex("Basketball_size6_normal.jpeg", true);
+        if (colour != null) m.SetTexture("_BaseMap", colour);
+        if (normalMap != null && m.HasProperty("_BumpMap")) { m.SetTexture("_BumpMap", normalMap); m.EnableKeyword("_NORMALMAP"); }
+        EditorUtility.SetDirty(m);
+        return m;
     }
 
     // ---------- Lights, scoreboard, decorations ----------
@@ -434,7 +530,7 @@ public static partial class VecnaCurseHomeBuilder
         var group = canvasGo.AddComponent<CanvasGroup>();
         var rect = (RectTransform)canvasGo.transform;
         rect.sizeDelta = new Vector2(900f, 700f);
-        rect.localScale = Vector3.one * 0.001f;
+        rect.localScale = Vector3.one * MenuScale;
         rect.SetPositionAndRotation(new Vector3(0f, 1.45f, 1.65f), Quaternion.identity);
         var follow = canvasGo.AddComponent<VCLazyFollow>();
         var fso = new SerializedObject(follow);
@@ -489,16 +585,16 @@ public static partial class VecnaCurseHomeBuilder
         hover.spatialBlend = 0.5f;
 
         GameObject main = Group(rect, "Main");
-        TMP_Text title = Dot(main.transform, "Title", "SAVE THE HAWKINS", 70f, whiteMat, new Vector2(0f, 180f), new Vector2(840f, 100f));
+        TMP_Text title = Dot(main.transform, "Title", "HAWKINS : UPSIDE DOWN", 70f, whiteMat, new Vector2(0f, 180f), new Vector2(840f, 100f));
         title.characterSpacing = 6f;
         title.enableAutoSizing = true;
         title.fontSizeMin = 30f;
         title.fontSizeMax = 70f;
         AddTerminalFx(title.gameObject, VCTerminalFx.Mode.Neon, 7f);
-        Dot(main.transform, "Chapter", "CHAPTER ONE: VECNA'S CURSE", 34f, amberMat, new Vector2(0f, 105f), new Vector2(840f, 50f));
-        BoardButton(main.transform, "Start", "START", new Vector2(0f, 10f), hover, 420f);
-        BoardButton(main.transform, "Guide", "HOW TO PLAY", new Vector2(0f, -85f), hover, 420f);
-        BoardButton(main.transform, "Settings", "SETTINGS", new Vector2(0f, -180f), hover, 420f);
+        BoardButton(main.transform, "Start", "START", new Vector2(0f, 15f), hover, 420f);
+        BoardButton(main.transform, "Guide", "HOW TO PLAY", new Vector2(0f, -65f), hover, 420f);
+        BoardButton(main.transform, "Settings", "SETTINGS", new Vector2(0f, -145f), hover, 420f);
+        BoardButton(main.transform, "Quit", "QUIT", new Vector2(0f, -225f), hover, 420f);
 
         GameObject guide = Group(rect, "GuidePanel");
         Dot(guide.transform, "Heading", "HOW TO PLAY", 48f, whiteMat, new Vector2(0f, 200f), new Vector2(820f, 70f));
@@ -507,6 +603,7 @@ public static partial class VecnaCurseHomeBuilder
             "<color=#FF4030>THE QUEST</color>\nA CURSE IS SPREADING THROUGH HAWKINS.\nFIND THE CREEL HOUSE, FOLLOW THE CLUES\nAND BREAK VECNA'S CURSE.",
             26f, amberMat, new Vector2(0f, 0f), new Vector2(800f, 340f));
         body.lineSpacing = 8f;
+        ScrollBody(body, new Vector2(0f, -5f), new Vector2(820f, 320f), new Color(1f, 0.68f, 0.18f));
         BoardButton(guide.transform, "Back", "BACK", new Vector2(0f, -215f), hover, 260f);
 
         GameObject settings = Group(rect, "SettingsPanel");
@@ -518,7 +615,11 @@ public static partial class VecnaCurseHomeBuilder
         TMP_Text turn = settings.transform.Find("Turn/Label").GetComponent<TMP_Text>();
         BoardButton(settings.transform, "ReplayIntro", "REPLAY INTRO", new Vector2(0f, -70f), hover, 560f);
         BoardButton(settings.transform, "Back", "BACK", new Vector2(0f, -215f), hover, 260f);
-        foreach (GameObject panel in new[] { main, guide, settings }) panel.AddComponent<CanvasGroup>();
+        GameObject chapters = Group(rect, "ChaptersPanel");
+        Dot(chapters.transform, "Heading", "SELECT CHAPTER", 40f, whiteMat, new Vector2(0f, 232f), new Vector2(820f, 50f));
+        ChapterCards(chapters.transform, dotFont, 22f, new Color(1f, 0.68f, 0.18f), Color.white, new Color(1f, 0.6f, 0.15f, 0.7f), new Color(1f, 0.95f, 0.55f), new Color(1f, 0.25f, 0.1f), hover);
+        BoardButton(chapters.transform, "Back", "BACK", new Vector2(0f, -238f), hover, 260f);
+        foreach (GameObject panel in new[] { main, guide, settings, chapters }) panel.AddComponent<CanvasGroup>();
 
         AudioSource click = IB.AudioChild(canvasGo.transform, "Click");
         click.clip = AssetDatabase.LoadAssetAtPath<AudioClip>(ClickClipPath);
@@ -529,6 +630,7 @@ public static partial class VecnaCurseHomeBuilder
         so.FindProperty("mainPanel").objectReferenceValue = main;
         so.FindProperty("guidePanel").objectReferenceValue = guide;
         so.FindProperty("settingsPanel").objectReferenceValue = settings;
+        so.FindProperty("chaptersPanel").objectReferenceValue = chapters;
         so.FindProperty("volumeLabel").objectReferenceValue = volume;
         so.FindProperty("turnLabel").objectReferenceValue = turn;
         so.FindProperty("clickSource").objectReferenceValue = click;
