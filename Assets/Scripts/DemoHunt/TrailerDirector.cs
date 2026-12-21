@@ -342,7 +342,7 @@ public class TrailerDirector : MonoBehaviour
         yield return new WaitForSeconds(1.2f);
         Hit(1.5f, true);
         Music(droneSrc, 0.7f, 0.5f);
-        yield return Card("SAVE THE HAWKINS", "DEMO HUNT", 7f, 1f, 1.15f);
+        yield return Card("HAWKINS : UPSIDE DOWN", "DEMO HUNT", 7f, 1f, 1.15f);
         Sfx(TrailerAudio.Whoosh, 0.6f, 1.2f);
         Sfx(TrailerAudio.Ting, 0.5f);
         yield return Card("PLAY NOW", "ON META QUEST", 5.5f, 1f);

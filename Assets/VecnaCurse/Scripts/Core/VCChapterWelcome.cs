@@ -159,8 +159,17 @@ public class VCChapterWelcome : MonoBehaviour
     }
     bool catchingUp;
 
+    /// <summary>1 while the opening day sky shows, 0 once night has fallen (and in scenes without the welcome).</summary>
+    public static float Day { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetDay() => Day = 0f;
+
+    void OnDestroy() => Day = 0f;
+
     void SetDay(float day)
     {
+        Day = day;
         foreach (var (r, threshold) in lamps) if (r != null) r.enabled = 1f - day >= threshold;
         RenderSettings.ambientLight = Color.Lerp(nightAmbient, dayAmbient, day);
         RenderSettings.fog = nightFogOn || day > 0f;

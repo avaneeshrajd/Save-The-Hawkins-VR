@@ -45,14 +45,9 @@ public class VCBriefing : MonoBehaviour
         leadNote.gameObject.SetActive(false);
     }
 
-    void OnEnable() { close.Enable(); reopen.Enable(); VCWristPanel.Tapped += ToggleCaseFile; }
-    void OnDisable() { close.Disable(); reopen.Disable(); VCWristPanel.Tapped -= ToggleCaseFile; }
-
-    void ToggleCaseFile()
-    {
-        if (fileOpen) CloseCaseFile();
-        else ShowCaseFile();
-    }
+    // Session 29: tapping the watch now opens the inventory page; the case file reopens with X (watch raised).
+    void OnEnable() { close.Enable(); reopen.Enable(); }
+    void OnDisable() { close.Disable(); reopen.Disable(); }
 
     void CloseCaseFile()
     {

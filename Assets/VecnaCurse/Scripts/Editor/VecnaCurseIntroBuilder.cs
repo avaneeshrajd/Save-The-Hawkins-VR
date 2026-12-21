@@ -974,6 +974,7 @@ public static class VecnaCurseIntroBuilder
         so.FindProperty("vines").objectReferenceValue = fx.Vines;
         so.ApplyModifiedPropertiesWithoutUndo();
         ambience.clip = LoadClip("VC_Intro_Drone.wav");
+        SetupMusic(show);
 
         foreach (var slide in Slides)
         {
@@ -1030,6 +1031,36 @@ public static class VecnaCurseIntroBuilder
         source.playOnAwake = false;
         source.spatialBlend = 0f;
         return source;
+    }
+
+    const string MusicPath = "Assets/Audio/stranger_things.mp3";
+
+    /// <summary>Gives the intro slideshow its story music: a 2D looping source with the owner's theme.</summary>
+    static void SetupMusic(VCIntroSlideshow show)
+    {
+        Transform old = show.transform.Find("Music");
+        AudioSource music = old != null ? old.GetComponent<AudioSource>() : AudioChild(show.transform, "Music");
+        VecnaCurseAmbienceBuilder.Stream(MusicPath);
+        music.clip = AssetDatabase.LoadAssetAtPath<AudioClip>(MusicPath);
+        music.loop = true;
+        music.playOnAwake = false;
+        music.spatialBlend = 0f;
+        var so = new SerializedObject(show);
+        so.FindProperty("music").objectReferenceValue = music;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    /// <summary>Adds the story music to the existing Intro scene without rebuilding it.</summary>
+    [MenuItem("Save The Hawkins/Vecna Curse/Add Intro Story Music")]
+    public static void AddIntroMusic()
+    {
+        var scene = EditorSceneManager.OpenScene(ScenePath);
+        var show = Object.FindFirstObjectByType<VCIntroSlideshow>(FindObjectsInactive.Include);
+        if (show == null) { Debug.LogError("[VecnaCurse] No VCIntroSlideshow in the Intro scene."); return; }
+        SetupMusic(show);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log("[VecnaCurse] Intro story music added: " + MusicPath);
     }
 
     internal static AudioClip LoadClip(string file)

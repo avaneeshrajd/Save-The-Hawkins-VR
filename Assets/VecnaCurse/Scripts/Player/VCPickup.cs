@@ -32,10 +32,14 @@ public class VCPickup : MonoBehaviour
     {
         GetComponent<XRGrabInteractable>().selectEntered.AddListener(OnGrab);
         if (visual != null) rest = visual.localPosition;
+        // Session 29: items stored in a cupboard, drawer or box must lie still, or they bob into the shelf.
+        if (GetComponentInParent<VCOpenable>(true) != null || name.StartsWith("Loot_")) animate = false;
     }
 
     void Start()
     {
+        // Under a lid or shelf (toy chest, cupboard): lie still too.
+        if (animate && Physics.Raycast(transform.position + Vector3.up * 0.06f, Vector3.up, 0.8f, ~0, QueryTriggerInteraction.Ignore)) animate = false;
         if (!string.IsNullOrEmpty(id) && VCPlayerState.Count("got." + id) > 0)
         {
             if (marker != null) marker.HideNow();

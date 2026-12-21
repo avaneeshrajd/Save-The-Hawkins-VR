@@ -7,8 +7,8 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 /// <summary>
 /// Milestone 18: the flashlight. Grab it, pull the trigger to switch it on or off. It drains its battery
 /// while on and flickers when low; when flat it only clicks. While holding it, press A or X to swap in a
-/// battery from the inventory. Let go and it slips back into a holster on the player's right hip after a
-/// moment, so it can never be lost. Charge and "found" state live in VCPlayerState (saved at checkpoints).
+/// battery from the inventory. Let go and it flies straight back into a holster on the player's right hip
+/// (VCReturnToSlot), so it can never be lost. Charge and "found" state live in VCPlayerState (saved at checkpoints).
 /// </summary>
 [RequireComponent(typeof(XRGrabInteractable))]
 public class VCFlashlight : MonoBehaviour
@@ -22,7 +22,6 @@ public class VCFlashlight : MonoBehaviour
     [Tooltip("Seconds of light from a full battery.")]
     [SerializeField] private float drainSeconds = 240f;
     [SerializeField] private float lowCharge = 20f;
-    [SerializeField] private float returnDelay = 1.2f;
     [Tooltip("Hip holster the flashlight returns to when let go (child of the XR Origin, placed by this script).")]
     [SerializeField] private Transform holster;
     [Tooltip("Objective set when the flashlight is first picked up (empty = keep the current one).")]
@@ -40,6 +39,7 @@ public class VCFlashlight : MonoBehaviour
     float baseIntensity, flicker;
     bool on, holding, holstered;
     Coroutine returning;
+    VCReturnToSlot slotReturn;
 
     /// <summary>True while the flashlight is switched on and has charge.</summary>
     public bool IsLit => on && VCPlayerState.LightCharge > 0f;
@@ -49,6 +49,9 @@ public class VCFlashlight : MonoBehaviour
     {
         grab = GetComponent<XRGrabInteractable>();
         body = GetComponent<Rigidbody>();
+        slotReturn = GetComponent<VCReturnToSlot>();
+        if (slotReturn == null) slotReturn = gameObject.AddComponent<VCReturnToSlot>();
+        slotReturn.SetHome(holster, Holster);
         block = new MaterialPropertyBlock();
         baseIntensity = beam.intensity;
         reload = new InputAction("Reload", InputActionType.Button);
@@ -92,15 +95,11 @@ public class VCFlashlight : MonoBehaviour
     void OnRelease(SelectExitEventArgs args)
     {
         holding = false;
-        if (returning != null) StopCoroutine(returning);
-        if (VCPlayerState.HasFlashlight) returning = StartCoroutine(ReturnSoon());
-    }
-
-    IEnumerator ReturnSoon()
-    {
-        yield return new WaitForSeconds(returnDelay);
-        if (!grab.isSelected) Holster();
-        returning = null;
+        if (returning != null) { StopCoroutine(returning); returning = null; }
+        // Session 29 (headset bug: it stayed in the air). It used to return only while HasFlashlight was set,
+        // after a timed coroutine; once held, it is the player's, so it always goes straight back to the hip.
+        slotReturn.Send(holster, Holster);
+        if (!VCPlayerState.HasFlashlight) VCPlayerState.GiveFlashlight();
     }
 
     void Holster()
@@ -117,6 +116,9 @@ public class VCFlashlight : MonoBehaviour
     {
         if (clickSource != null && clickClip != null) clickSource.PlayOneShot(clickClip, 0.8f);
         on = !on;
+        // Session 29: a flat flashlight swaps in a carried battery by itself; with none left, say so.
+        if (on && VCPlayerState.LightCharge <= 0f) Reload();
+        if (on && VCPlayerState.LightCharge <= 0f) VCBriefing.Instance?.ShowLead("No Batteries Left", "FLASHLIGHT", 2.5f);
         SetLit(IsLit);
     }
 
@@ -164,6 +166,7 @@ public class VCFlashlight : MonoBehaviour
             else intensity *= Mathf.Lerp(0.45f, 1f, charge / lowCharge);
         }
         beam.intensity = intensity;
+        if (on && VCPlayerState.LightCharge <= 0f && VCPlayerState.Count("battery") > 0) Reload(); // ran flat: auto swap
         SetLit(VCPlayerState.LightCharge > 0f);
     }
 

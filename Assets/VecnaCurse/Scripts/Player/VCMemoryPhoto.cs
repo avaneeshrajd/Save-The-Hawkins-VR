@@ -14,6 +14,9 @@ public class VCMemoryPhoto : MonoBehaviour
     [SerializeField] private int number = 1;
     [SerializeField, TextArea(3, 6)] private string memory = "";
     [SerializeField, TextArea] private string objective = "";
+    [Tooltip("Optional: if the player already holds this item, set objectiveWithItem instead.")]
+    [SerializeField] private string ifItem = "";
+    [SerializeField, TextArea] private string objectiveWithItem = "";
     [SerializeField, TextArea] private string backText = "";
     [SerializeField] private Material panelPicture;
     [SerializeField] private AudioClip pickClip;
@@ -38,7 +41,7 @@ public class VCMemoryPhoto : MonoBehaviour
             returning = false;
             if (pickClip != null) AudioSource.PlayClipAtPoint(pickClip, transform.position, 0.6f);
             if (VCMemoryPanel.Instance != null)
-                VCMemoryPanel.Instance.Show(panelPicture, "MEMORY " + number + " / 3", memory, backText);
+                VCMemoryPanel.Instance.Show(panelPicture, "MEMORY " + number + " / 4", memory, backText);
             if (VCPlayerState.Count(Key) == 0) Remember();
         });
         grab.selectExited.AddListener(_ => { held = false; returning = true; });
@@ -66,7 +69,8 @@ public class VCMemoryPhoto : MonoBehaviour
         if (VCMemoryFlash.Instance != null) VCMemoryFlash.Instance.Flash(0.65f, 1.5f);
         VCAmbience.Scare(40f);
         VCShadowRunner.Trigger(number == 3 ? 4f : 8f);
-        if (!string.IsNullOrEmpty(objective)) VCPlayerState.SetObjective(objective);
+        string next = !string.IsNullOrEmpty(ifItem) && VCPlayerState.Count(ifItem) > 0 ? objectiveWithItem : objective;
+        if (!string.IsNullOrEmpty(next)) VCPlayerState.SetObjective(next);
         Seen?.Invoke(number);
     }
 }

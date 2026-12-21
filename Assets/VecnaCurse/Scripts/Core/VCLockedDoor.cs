@@ -28,6 +28,13 @@ public class VCLockedDoor : MonoBehaviour
     [SerializeField] private Color colour = new Color(1f, 0.08f, 0.05f);
     [SerializeField, TextArea] private string lockedNote = "Something is keeping time behind this door.\nFind the key.";
     [SerializeField, TextArea] private string lockedObjective = "The basement door is locked. Search the house for the key.";
+    [Tooltip("Optional: an item also needed before the key turns (for example memory.4). Empty means only the key.")]
+    [SerializeField] private string requireItem = "";
+    [SerializeField, TextArea] private string requireNote = "";
+    [SerializeField, TextArea] private string requireObjective = "";
+
+    /// <summary>Raised when the key is right but <see cref="requireItem"/> is still missing.</summary>
+    public static event System.Action Held;
 
     MaterialPropertyBlock block;
     Transform head;
@@ -54,6 +61,17 @@ public class VCLockedDoor : MonoBehaviour
     void TryOpen()
     {
         if (unlocked) return;
+        if (VCPlayerState.Count(keyItem) > 0 && !string.IsNullOrEmpty(requireItem) && VCPlayerState.Count(requireItem) == 0)
+        {
+            rattle = 0.6f;
+            flare = 1.2f;
+            if (rattleSource != null && rattleClip != null) rattleSource.PlayOneShot(rattleClip);
+            VCHaptics.Pulse(0.8f, 0.3f);
+            if (!string.IsNullOrEmpty(requireNote) && VCBriefing.Instance != null) VCBriefing.Instance.ShowLead(requireNote, "IT WON'T GIVE", 6f);
+            if (!string.IsNullOrEmpty(requireObjective)) VCPlayerState.SetObjective(requireObjective);
+            Held?.Invoke();
+            return;
+        }
         if (VCPlayerState.Count(keyItem) > 0)
         {
             VCPlayerState.UseItem(keyItem);
@@ -92,6 +110,8 @@ public class VCLockedDoor : MonoBehaviour
         if (VCPlayerState.Count("door.basement") == 0) VCPlayerState.AddItem("door.basement");
         flare = 1.5f;
         if (blocker != null) blocker.enabled = false;
+        // The grab box fills the doorway; once open, nothing here is grabbed any more and the way down is clear.
+        foreach (Collider c in GetComponents<Collider>()) c.enabled = false;
         if (portal != null)
         {
             portal.enabled = true;

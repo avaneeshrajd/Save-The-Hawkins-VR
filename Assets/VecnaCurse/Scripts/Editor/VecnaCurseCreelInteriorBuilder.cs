@@ -43,6 +43,9 @@ public static class VecnaCurseCreelInteriorBuilder
     const float DoorH = 2.3f;
     /// <summary>Floor height of the basement level.</summary>
     const float B = -4f;
+    /// <summary>Floor height of the upper floor: 0.2 m above the ground-floor ceiling, so the floor tiles (0.1 m
+    /// thick, below their top) never overlap the ceiling tiles (0.1 m thick, above their bottom).</summary>
+    internal const float U = Height + 0.2f;
 
     // Porch measurements in house-prefab space (match VecnaCurseCreelGroundsBuilder).
     const float DeckTop = 1.65f;
@@ -73,9 +76,34 @@ public static class VecnaCurseCreelInteriorBuilder
         new Room("Hall", -1f, 8f, 1f, 16f),
         new Room("ClockRoom", 1f, 10f, 7f, 16f),
         new Room("Bedroom", -7f, 10f, -1f, 16f),
+        new Room("StairBottom", 8f, 8f, 12f, 14f, B, Theme.Basement), // foot of the basement stairs
         new Room("Basement", 12f, 10f, 20f, 18f, B, Theme.Basement),
         new Room("MemoryRoom", 20f, 10f, 26f, 16f, B, Theme.Memory),
+        // Upper floor (Session 28), reached by the foyer stairs.
+        new Room("UpperHall", -3f, 0f, 3f, 8f, U),
+        new Room("DaughterRoom", -9f, 0f, -3f, 8f, U),
+        new Room("MasterBedroom", 3f, 0f, 9f, 8f, U),
+        new Room("UpperCorridor", -1f, 8f, 1f, 16f, U),
+        new Room("Bathroom", 1f, 10f, 5f, 14f, U),
+        new Room("StoreRoom", -5f, 10f, -1f, 14f, U),
     };
+
+    /// <summary>Openings on the upper floor, keyed the same way (the two floors share wall midpoints).</summary>
+    static readonly Dictionary<Vector2, Opening> UpperOpenings = new Dictionary<Vector2, Opening>
+    {
+        { new Vector2(-3f, 5f), Opening.Door },    // landing to the daughter's room
+        { new Vector2(3f, 5f), Opening.Door },     // landing to the master bedroom
+        { new Vector2(0f, 8f), Opening.Door },     // landing to the corridor
+        { new Vector2(1f, 13f), Opening.Door },    // corridor to the bathroom
+        { new Vector2(-1f, 11f), Opening.Door },   // corridor to the store room
+        { new Vector2(2f, 0f), Opening.Window },
+        { new Vector2(-6f, 0f), Opening.Window }, { new Vector2(-9f, 3f), Opening.Window },
+        { new Vector2(6f, 0f), Opening.Window }, { new Vector2(9f, 5f), Opening.Window },
+        { new Vector2(5f, 11f), Opening.Window }, { new Vector2(0f, 16f), Opening.Window },
+    };
+
+    /// <summary>Stairwell from the foyer: no ground-floor ceiling and no upper floor over these 2 m tiles.</summary>
+    static bool InStairHole(float x, float z) => x >= -3f - 0.01f && x + Seg <= -1f + 0.01f && z >= -0.01f && z + Seg <= 6f + 0.01f;
 
     /// <summary>Openings keyed by the midpoint of the wall segment they sit in.</summary>
     static readonly Dictionary<Vector2, Opening> Openings = new Dictionary<Vector2, Opening>
@@ -87,8 +115,9 @@ public static class VecnaCurseCreelInteriorBuilder
         { new Vector2(0f, 16f), Opening.Door },    // hall end, locked door
         { new Vector2(1f, 13f), Opening.Door },    // hall to clock room
         { new Vector2(-1f, 13f), Opening.Door },   // hall to bedroom
-        { new Vector2(1f, 9f), Opening.Door },     // hall, basement door (portal down)
-        { new Vector2(12f, 13f), Opening.Door },   // basement, stair door (portal up)
+        { new Vector2(1f, 9f), Opening.Door },     // hall, basement door: top of the stairs
+        { new Vector2(8f, 9f), Opening.Door },     // foot of the stairs into the stair-bottom landing
+        { new Vector2(12f, 13f), Opening.Door },   // stair-bottom landing to basement
         { new Vector2(20f, 13f), Opening.Door },   // basement to memory room
         { new Vector2(-2f, 0f), Opening.Window }, { new Vector2(2f, 0f), Opening.Window },
         { new Vector2(-10f, 0f), Opening.Window }, { new Vector2(-4f, 0f), Opening.Window },
@@ -100,6 +129,13 @@ public static class VecnaCurseCreelInteriorBuilder
 
     /// <summary>Closed doors that show a prop instead of the kit door leaf.</summary>
     static readonly HashSet<Vector2> NoLeaf = new HashSet<Vector2> { new Vector2(0f, 16f), new Vector2(1f, 9f) }; // (1, 9): the locked basement door is built by VecnaCurseAct2Builder
+
+    /// <summary>Doorways onto the basement stairwell: open, even though no room lies behind them.</summary>
+    static readonly HashSet<Vector2> StairDoors = new HashSet<Vector2> { new Vector2(1f, 9f), new Vector2(8f, 9f) };
+
+    // Basement stairwell, interior-local: from the hall door (x 1) a top landing to x 2, then 20 steps of
+    // 0.3 m x 0.2 m down to the basement level at x 8, inside a 1.2 m wide passage centred on z 9.
+    const float StairTopX = 2f, StairBottomX = 8f, StairZ = 9f, StairWidth = 1.2f;
 
     struct Placement
     {
@@ -122,9 +158,8 @@ public static class VecnaCurseCreelInteriorBuilder
     static readonly Placement[] Furniture =
     {
         // Foyer
-        new Placement("Stairs", -2.3f, 0f, 0.9f, 0f, false),
-        new Placement("VineMass", -2.3f, 1.6f, 3.2f, 0f, false),
-        new Placement("VineMass", -2.0f, 0.2f, 2.3f, 160f, false, 0.6f),
+        // Session 29: the kit "Stairs" module stopped at a 1.6 m landing; BuildUpperStairs builds the full flight.
+        new Placement("VineMass", 2.5f, 0f, 0.7f, 200f, false, 0.55f),
         new Placement("Rug", 0.4f, 0.005f, 4.2f, 90f, new Vector3(1f, 1f, 0.6f), false),
         new Placement("SideTable", 2.6f, 0f, 7.0f, -90f),
         new Placement("Mirror", 2.87f, 1.1f, 7.0f, -90f, false),
@@ -190,6 +225,40 @@ public static class VecnaCurseCreelInteriorBuilder
         new Placement("PictureFrame", 24.8f, B + 1.7f, 10f + WallT + 0.03f, 0f, false),
         new Placement("Mirror", 20f + WallT, B + 1.0f, 11f, 90f, false),
         new Placement("VineMass", 20.6f, B, 15.4f, 120f, false, 0.6f),
+        // ---- Upper floor (Session 28). Owner furniture, the toy chest, bathroom fittings and loot come from
+        // VecnaCurseUpperFloorBuilder. ----
+        // Landing
+        new Placement("Rug", 1.2f, U + 0.005f, 4.6f, 0f, new Vector3(0.55f, 1f, 1.4f), false),
+        new Placement("SideTable", 2.6f, U, 7.3f, -90f),
+        new Placement("PictureFrame", 3f - WallT, U + 1.55f, 2.2f, -90f, false),
+        new Placement("PictureFrame", 1.9f, U + 1.5f, 8f - WallT - 0.03f, 180f, false), // clear of the corridor door at x 0
+        new Placement("Chandelier", 1f, U + Height, 4.5f, 0f, false, 0.7f),
+        new Placement("VineMass", 2.4f, U, 0.6f, 200f, false, 0.6f),
+        // Daughter's room (photo 4 was taken here)
+        new Placement("Bed", -6.3f, U, 8f - WallT, 180f, false, 0.8f),
+        new Placement("SideTable", -7.55f, U, 8f - WallT, 180f),
+        new Placement("Rug", -6f, U + 0.005f, 4.4f, 0f, new Vector3(0.7f, 1f, 0.7f), false),
+        new Placement("PictureFrame", -4.1f, U + 1.6f, WallT + 0.03f, 0f, false), // clear of the window at x -6
+        new Placement("VineMass", -8.4f, U, 0.7f, 30f, false, 0.5f),
+        new Placement("VeinPatch", -3f - WallT, U + 0.8f, 1.6f, -90f, false, 0.7f),
+        // Master bedroom
+        new Placement("Bed", 6.4f, U, 8f - WallT, 180f),
+        new Placement("SideTable", 5.0f, U, 8f - WallT, 180f),
+        new Placement("SideTable", 7.8f, U, 8f - WallT, 180f),
+        new Placement("Rug", 6.4f, U + 0.005f, 4.6f, 0f, new Vector3(0.8f, 1f, 0.8f), false),
+        new Placement("Mirror", 3f + WallT, U + 1.0f, 1.9f, 90f, false),
+        new Placement("Chandelier", 6f, U + Height, 4.2f, 0f, false, 0.75f),
+        new Placement("FloorLamp", 8.5f, U, 7.3f, 0f),
+        // Corridor
+        new Placement("Rug", 0f, U + 0.005f, 12f, 0f, new Vector3(0.45f, 1f, 1.8f), false),
+        new Placement("PictureFrame", -1f + WallT, U + 1.5f, 9.1f, 90f, false),
+        new Placement("PictureFrame", 1f - WallT, U + 1.55f, 15f, -90f, false),
+        new Placement("VeinPatch", 0f, U + 0.4f, 16f - WallT, 180f, false, 0.8f),
+        // Store room
+        new Placement("Shelf", -5f + WallT, U, 11.1f, 90f),
+        new Placement("Shelf", -5f + WallT, U, 12.9f, 90f),
+        new Placement("Crate", -1.6f, U, 13.4f, 12f), new Placement("Crate", -1.7f, U + 0.6f, 13.4f, -20f),
+        new Placement("Crate", -2.4f, U, 13.5f, 40f),
     };
 
     // Downloaded props from Milestone 2 (prefabs carry their own colliders).
@@ -222,6 +291,8 @@ public static class VecnaCurseCreelInteriorBuilder
         new Pool(4f, 0f, 13f, 4.2f, "Warm"), new Pool(-1.6f, 0f, 15.1f, 2.6f, "Warm"),
         new Pool(16f, B, 14f, 3.6f, "Warm"), new Pool(18.5f, B, 16.7f, 2.2f, "Fire"),
         new Pool(23f, B, 11.2f, 2.6f, "Vein"),
+        new Pool(1f, U, 5.2f, 3.6f, "Warm"), new Pool(6f, U, 4.2f, 4f, "Warm"), new Pool(8.4f, U, 7.0f, 2f, "Warm"),
+        new Pool(-6f, U, 5f, 2.6f, "Warm"), new Pool(0f, U, 12f, 2f, "Warm"), new Pool(3f, U, 12f, 2.4f, "Warm"),
     };
 
     static Dictionary<Theme, Dictionary<Material, Material>> themes;
@@ -267,6 +338,8 @@ public static class VecnaCurseCreelInteriorBuilder
         var parts = new Dictionary<Material, List<CombineInstance>>();
         BuildShell(kit, parts, collision);
         BuildFurniture(kit, parts, collision);
+        BuildStairwell(interior, collision, materials);
+        BuildUpperStairs(interior, collision, materials);
         Dictionary<Material, MeshRenderer> renderers = RK.WriteCombined(RK.Group(interior, "VC_InteriorMeshes"), parts, MeshFolder, "VC_Interior_");
         PlaceProps(interior);
         BuildPoolsAndFlicker(interior, renderers, materials);
@@ -331,12 +404,16 @@ public static class VecnaCurseCreelInteriorBuilder
                 for (float z = room.Z0; z < room.Z1 - 0.01f; z += Seg)
                 {
                     Matrix4x4 at = Matrix4x4.Translate(new Vector3(x, room.Y, z));
-                    RK.Add(parts, kit["Floor_Tile"], at, remap);
-                    RK.Add(parts, kit["Ceiling_Tile"], at, remap);
+                    bool hole = InStairHole(x, z);
+                    if (!(hole && room.Y > 0.1f)) RK.Add(parts, kit["Floor_Tile"], at, remap);
+                    if (!(hole && Mathf.Abs(room.Y) < 0.01f)) RK.Add(parts, kit["Ceiling_Tile"], at, remap);
+                    if (room.Y > 0.1f && !hole)
+                        RK.AddBox(collision, $"{room.Name}_Floor_{x:0}_{z:0}", new Vector3(x + Seg * 0.5f, room.Y - 0.1f, z + Seg * 0.5f), Quaternion.identity, new Vector3(Seg, 0.2f, Seg));
                 }
             }
             Vector3 size = new Vector3(room.X1 - room.X0, 0.2f, room.Z1 - room.Z0);
-            RK.AddBox(collision, room.Name + "_Floor", new Vector3((room.X0 + room.X1) * 0.5f, room.Y - 0.1f, (room.Z0 + room.Z1) * 0.5f), Quaternion.identity, size);
+            if (room.Y < 0.1f)
+                RK.AddBox(collision, room.Name + "_Floor", new Vector3((room.X0 + room.X1) * 0.5f, room.Y - 0.1f, (room.Z0 + room.Z1) * 0.5f), Quaternion.identity, size);
 
             // Walls: each edge split into 2 m segments, room face inward.
             for (float x = room.X0; x < room.X1 - 0.01f; x += Seg)
@@ -363,7 +440,8 @@ public static class VecnaCurseCreelInteriorBuilder
     static void AddWall(Dictionary<string, Module> kit, Dictionary<Material, List<CombineInstance>> parts, Transform collision,
         Room room, Vector2 mid, Vector3 inward, System.Func<Material, Material> remap)
     {
-        Openings.TryGetValue(mid, out Opening opening);
+        bool upper = room.Y > 0.1f;
+        (upper ? UpperOpenings : Openings).TryGetValue(mid, out Opening opening);
         string module = opening == Opening.Door ? "Wall_Door" : opening == Opening.Window ? "Wall_Window" : "Wall_Plain";
 
         Quaternion rotation = Quaternion.LookRotation(inward, Vector3.up);
@@ -380,11 +458,11 @@ public static class VecnaCurseCreelInteriorBuilder
 
             // A door with no room behind it is closed: block it, show a leaf and hide the void behind the gaps.
             Vector2 behind = mid - new Vector2(inward.x, inward.z) * 0.5f;
-            if (!InAnyRoom(behind))
+            if (!InAnyRoom(behind, room.Y) && !(!upper && StairDoors.Contains(mid)))
             {
                 RK.AddBox(collision, name + "_Closed", place.MultiplyPoint3x4(new Vector3(Seg * 0.5f, DoorH * 0.5f, depth * 0.5f)), rotation, new Vector3(DoorW, DoorH, depth));
                 AddVoidBacking(collision.parent, name + "_Void", place.MultiplyPoint3x4(new Vector3(Seg * 0.5f, DoorH * 0.5f, -0.02f)), rotation);
-                if (!NoLeaf.Contains(mid))
+                if (upper || !NoLeaf.Contains(mid))
                     RK.Add(parts, kit["DoorLeaf"], place * Matrix4x4.Translate(new Vector3(Seg * 0.5f - 0.53f, 0f, 0.035f)));
             }
         }
@@ -394,11 +472,11 @@ public static class VecnaCurseCreelInteriorBuilder
         }
     }
 
-    static bool InAnyRoom(Vector2 p)
+    static bool InAnyRoom(Vector2 p, float y)
     {
         foreach (Room room in Rooms)
         {
-            if (room.Contains(p)) return true;
+            if (Mathf.Abs(room.Y - y) < 0.01f && room.Contains(p)) return true;
         }
         return false;
     }
@@ -436,8 +514,6 @@ public static class VecnaCurseCreelInteriorBuilder
             if (p.Solid) RK.AddModuleBox(collision, module, place, p.Yaw, p.Scale);
         }
 
-        // The stairs are scenery for now: the landing is choked with vines.
-        RK.AddBox(collision, "StairsBlocker", new Vector3(-2.3f, 1.2f, 0.9f + 1.62f), Quaternion.identity, new Vector3(1.25f, 2.4f, 3.3f));
     }
 
     static void PlaceProps(Transform interior)
@@ -471,14 +547,17 @@ public static class VecnaCurseCreelInteriorBuilder
         }
 
         // Moonlight on the floor under each window.
-        foreach (var pair in Openings)
+        foreach (var floor in new[] { Openings, UpperOpenings })
+        foreach (var pair in floor)
         {
             if (pair.Value != Opening.Window) continue;
             Vector2 mid = pair.Key;
             Vector3 inward = Vector3.zero;
             float y = 0f;
+            bool upperFloor = floor == UpperOpenings;
             foreach (Room room in Rooms)
             {
+                if ((room.Y > 0.1f) != upperFloor) continue;
                 Vector3 before = inward;
                 if (Mathf.Approximately(mid.y, room.Z0) && mid.x > room.X0 && mid.x < room.X1) inward = Vector3.forward;
                 else if (Mathf.Approximately(mid.y, room.Z1) && mid.x > room.X0 && mid.x < room.X1) inward = Vector3.back;
@@ -537,15 +616,162 @@ public static class VecnaCurseCreelInteriorBuilder
         RK.AddPortal(portals, "VC_Portal_FrontDoorInside",
             interior.TransformPoint(new Vector3(0f, 1.0f, WallT + 0.35f)), interior.rotation, new Vector3(1.3f, 2.0f, 0.5f), porch);
 
-        // Basement door in the hall, and the stair door back up. Thin triggers: the hall is only 2 m wide.
-        Transform basement = RK.Marker(interior, "VC_Arrival_Basement", new Vector3(13.3f, B, 13f), 90f);
-        Transform hall = RK.Marker(interior, "VC_Arrival_HallFromBasement", new Vector3(-0.25f, 0f, 9.3f), 0f);
-        DoorTrigger(interior, portals, "VC_Portal_BasementDown", new Vector2(1f, 9f), Vector3.left, 0f, basement);
-        DoorTrigger(interior, portals, "VC_Portal_BasementUp", new Vector2(12f, 13f), Vector3.right, B, hall);
+        // The basement is reached by walking down the stairwell behind the hall door (BuildStairwell); no portal.
 
         // Memory room rift to the Upside Down (destination linked by VecnaCurseRealmKit.LinkRealms).
         RK.Marker(interior, "VC_Arrival_MemoryRoom", new Vector3(23.6f, B, 13f), -90f);
         RK.AddGate(interior, realm, "VC_Portal_MemoryGate", new Vector3(26f - WallT - 0.25f, B, 13f), -90f, 0.85f);
+    }
+
+    // ---------- Basement stairwell ----------
+
+    static void BuildStairwell(Transform interior, Transform collision, Dictionary<string, Material> m)
+    {
+        Transform group = RK.Group(interior, "VC_Stairwell");
+        float z0 = StairZ - StairWidth * 0.5f, z1 = StairZ + StairWidth * 0.5f;
+        float drop = -B;
+        const int steps = 20;
+        float tread = (StairBottomX - StairTopX) / steps, rise = drop / steps;
+
+        // Top landing, from the hall doorway to the first step.
+        Slab(group, "TopLanding", new Vector3((1f + StairTopX) * 0.5f, -0.1f, StairZ), new Vector3(StairTopX - 1f + 0.1f, 0.2f, StairWidth), m["VC_Int_Floor"]);
+        RK.AddBox(collision, "Stair_TopLanding", new Vector3((1f + StairTopX) * 0.5f, -0.1f, StairZ), Quaternion.identity, new Vector3(StairTopX - 1f + 0.2f, 0.2f, StairWidth));
+        // Steps: each a block down to the one below, so no gap shows.
+        for (int i = 0; i < steps; i++)
+        {
+            float top = -rise * (i + 1);
+            float x = StairTopX + tread * (i + 0.5f);
+            Slab(group, "Step" + i, new Vector3(x, top - rise, StairZ), new Vector3(tread, rise * 2f, StairWidth), m["VC_Int_Boards"]);
+            Slab(group, "Nosing" + i, new Vector3(x - tread * 0.5f + 0.02f, top - 0.015f, StairZ), new Vector3(0.05f, 0.03f, StairWidth), m["VC_Int_Trim"]);
+        }
+        // Walkable ramp through the tread middles (about 34 degrees, under the CharacterController's 45 degree limit).
+        float run = StairBottomX - StairTopX;
+        float angle = Mathf.Atan2(drop, run) * Mathf.Rad2Deg;
+        Vector3 mid = new Vector3((StairTopX + StairBottomX) * 0.5f, -drop * 0.5f - rise * 0.5f, StairZ);
+        Quaternion tilt = Quaternion.Euler(0f, 0f, -angle);
+        RK.AddBox(collision, "Stair_Ramp", mid - tilt * Vector3.up * 0.1f, tilt, new Vector3(Mathf.Sqrt(run * run + drop * drop) + 0.2f, 0.2f, StairWidth));
+
+        // Side walls (plaster above ground level, stone below), a sloped ceiling and a handrail.
+        float wallX = (1f + StairBottomX) * 0.5f, wallLen = StairBottomX - 1f;
+        foreach (float z in new[] { z0 - 0.06f, z1 + 0.06f })
+        {
+            Slab(group, "WallUpper", new Vector3(wallX, 1.6f, z), new Vector3(wallLen, 3.2f, 0.12f), m["VC_Int_Plaster"]);
+            Slab(group, "WallLower", new Vector3(wallX, B * 0.5f, z), new Vector3(wallLen, -B, 0.12f), m["VC_Int_Stone"]);
+            RK.AddBox(collision, "Stair_Wall", new Vector3(wallX, (B + Height) * 0.5f, z), Quaternion.identity, new Vector3(wallLen, Height - B, 0.12f));
+        }
+        Slab(group, "CeilingTop", new Vector3((1f + StairTopX) * 0.5f + 0.25f, 2.45f, StairZ), new Vector3(StairTopX - 1f + 0.5f, 0.1f, StairWidth + 0.24f), m["VC_Int_Ceiling"]);
+        Transform ceiling = Slab(group, "CeilingSlope", mid + Vector3.up * 2.55f, new Vector3(Mathf.Sqrt(run * run + drop * drop) + 0.4f, 0.1f, StairWidth + 0.24f), m["VC_Int_Ceiling"]);
+        ceiling.localRotation = tilt;
+        Transform rail = Slab(group, "Handrail", mid + Vector3.up * 0.9f + Vector3.forward * (StairWidth * 0.5f - 0.06f), new Vector3(Mathf.Sqrt(run * run + drop * drop), 0.05f, 0.05f), m["VC_Int_Wood"]);
+        rail.localRotation = tilt;
+        // Above the foot-of-stairs doorway: fill from the door lintel up to the sloped ceiling.
+        Slab(group, "BottomHeader", new Vector3(StairBottomX - 0.06f, B + DoorH + 0.6f, StairZ), new Vector3(0.12f, 1.2f, StairWidth + 0.24f), m["VC_Int_Stone"]);
+
+        // One weak bare bulb halfway down.
+        var bulb = Slab(group, "Bulb", new Vector3(5f, mid.y + 2.35f, StairZ), new Vector3(0.07f, 0.1f, 0.07f), m["VC_Int_Glow"]);
+        var lightGo = new GameObject("StairLight");
+        lightGo.transform.SetParent(group, false);
+        lightGo.transform.localPosition = bulb.localPosition - Vector3.up * 0.15f;
+        var light = lightGo.AddComponent<Light>();
+        light.type = LightType.Point;
+        light.color = new Color(1f, 0.7f, 0.42f);
+        light.intensity = 1.4f;
+        light.range = 6.5f;
+        light.shadows = LightShadows.None;
+    }
+
+    // ---------- Foyer stairs to the upper floor ----------
+
+    /// <summary>
+    /// The kit staircase in the foyer (x -2.9..-1.7, rising toward +Z from z 0.9 to 2.75 m at z 4.2) is made
+    /// walkable: one ramp collider through it, two extra steps and a landing slab up to the upper floor at U, a
+    /// railing round the stairwell hole, a beam along the hole's open edge and filler strips over the 0.2 m gap
+    /// between the ground-floor walls and the upper walls.
+    /// </summary>
+    static void BuildUpperStairs(Transform interior, Transform collision, Dictionary<string, Material> m)
+    {
+        Transform group = RK.Group(interior, "VC_UpperStairs");
+        const float x0 = -3f, x1 = -1f, kitTopZ = 4.17f, landingZ = 4.63f, holeZ = 6f, startZ = 0.87f;
+        float midX = (x0 + x1) * 0.5f;
+
+        // The full flight: 17 steps of 0.2 m from the foyer floor to the landing, each a block down to the one
+        // below so no gap shows, with a dark nosing, and a closed side (stringer) on the open edge.
+        const int steps = 17;
+        float tread = (landingZ - startZ) / steps, riseStep = U / steps;
+        const float sx0 = -2.95f, sx1 = -1.65f;
+        float sMid = (sx0 + sx1) * 0.5f, sWide = sx1 - sx0;
+        for (int i = 0; i < steps; i++)
+        {
+            float top = riseStep * (i + 1);
+            float z = startZ + tread * (i + 0.5f);
+            float depth = Mathf.Min(top, 0.6f);
+            Slab(group, "UpperStep" + i, new Vector3(sMid, top - depth * 0.5f, z), new Vector3(sWide, depth, tread + 0.005f), m["VC_Int_Boards"]);
+            Slab(group, "UpperNosing" + i, new Vector3(sMid, top - 0.015f, z - tread * 0.5f + 0.02f), new Vector3(sWide, 0.03f, 0.05f), m["VC_Int_Trim"]);
+        }
+        float flight = Mathf.Sqrt((landingZ - startZ) * (landingZ - startZ) + U * U);
+        Transform stringer = Slab(group, "Stringer", new Vector3(sx1 + 0.03f, U * 0.5f - 0.2f, (startZ + landingZ) * 0.5f), new Vector3(0.06f, 0.45f, flight), m["VC_Int_Wood"]);
+        stringer.localRotation = Quaternion.Euler(-Mathf.Atan2(U, landingZ - startZ) * Mathf.Rad2Deg, 0f, 0f);
+        Slab(group, "Landing", new Vector3(midX, U - 0.15f, (landingZ + holeZ) * 0.5f), new Vector3(x1 - x0, 0.3f, holeZ - landingZ), m["VC_Int_Boards"]);
+        RK.AddBox(collision, "UpperLanding", new Vector3(midX, U - 0.15f, (landingZ + holeZ) * 0.5f), Quaternion.identity, new Vector3(x1 - x0, 0.3f, holeZ - landingZ));
+
+        // Walkable ramp from the foot of the kit stairs to the landing edge (about 42 degrees, under the
+        // CharacterController's 45 degree limit).
+        float run = landingZ - startZ, rise = U;
+        float angle = Mathf.Atan2(rise, run) * Mathf.Rad2Deg;
+        Quaternion tilt = Quaternion.Euler(-angle, 0f, 0f);
+        Vector3 mid = new Vector3(-2.3f, rise * 0.5f, (startZ + landingZ) * 0.5f);
+        // Raised 0.1 m so its surface runs through the middle of each step, not along the step fronts.
+        RK.AddBox(collision, "UpperStair_Ramp", mid + Vector3.up * 0.1f - tilt * Vector3.up * 0.1f, tilt, new Vector3(1.25f, 0.2f, Mathf.Sqrt(run * run + rise * rise) + 0.1f));
+        // A wall beside the stairs' open side stops a sideways fall from the ramp.
+        RK.AddBox(collision, "UpperStair_Side", new Vector3(-1.62f, 1.6f, (startZ + kitTopZ) * 0.5f + 0.4f), Quaternion.identity, new Vector3(0.05f, 3.2f, kitTopZ - startZ - 0.8f));
+
+        // Handrail on the open side of the stairs.
+        Transform rail = Slab(group, "StairRail", new Vector3(-1.66f, 0.95f + rise * 0.5f, (startZ + landingZ) * 0.5f), new Vector3(0.05f, 0.05f, Mathf.Sqrt(run * run + rise * rise)), m["VC_Int_Wood"]);
+        rail.localRotation = tilt;
+        for (int i = 0; i < 4; i++)
+        {
+            float z = Mathf.Lerp(startZ + 0.15f, kitTopZ - 0.1f, i / 3f);
+            float y = Mathf.Lerp(0f, rise, (z - startZ) / run);
+            Slab(group, "StairPost" + i, new Vector3(-1.66f, y + 0.475f, z), new Vector3(0.05f, 0.95f, 0.05f), m["VC_Int_Wood"]);
+        }
+
+        // Upper railing along the hole's open edge (x = -1), with a beam under it seen from the foyer.
+        float railLen = landingZ - WallT;
+        float railMidZ = (WallT + landingZ) * 0.5f;
+        Slab(group, "HoleBeam", new Vector3(x1 - 0.06f, U - 0.25f, railMidZ), new Vector3(0.14f, 0.5f, railLen), m["VC_Int_Trim"]);
+        Slab(group, "LandingRail", new Vector3(x1 - 0.06f, U + 0.92f, railMidZ), new Vector3(0.07f, 0.06f, railLen), m["VC_Int_Wood"]);
+        for (int i = 0; i < 6; i++)
+            Slab(group, "LandingPost" + i, new Vector3(x1 - 0.06f, U + 0.46f, Mathf.Lerp(WallT + 0.05f, landingZ - 0.05f, i / 5f)), new Vector3(0.05f, 0.92f, 0.05f), m["VC_Int_Wood"]);
+        RK.AddBox(collision, "UpperRail", new Vector3(x1 - 0.06f, U + 0.5f, railMidZ), Quaternion.identity, new Vector3(0.1f, 1.0f, railLen));
+
+        // Filler strips over the gap between the ground walls (top at Height) and the upper walls (from U).
+        Slab(group, "GapWest", new Vector3(x0 + WallT * 0.5f, (Height + U) * 0.5f, holeZ * 0.5f), new Vector3(WallT, U - Height + 0.02f, holeZ), m["VC_Int_Wallpaper"]);
+        Slab(group, "GapFront", new Vector3(midX, (Height + U) * 0.5f, WallT * 0.5f), new Vector3(x1 - x0, U - Height + 0.02f, WallT), m["VC_Int_Wallpaper"]);
+
+        // A bare bulb over the stairwell.
+        var bulb = Slab(group, "Bulb", new Vector3(-2f, U + Height - 0.35f, 2.6f), new Vector3(0.07f, 0.1f, 0.07f), m["VC_Int_Glow"]);
+        var lightGo = new GameObject("StairLight");
+        lightGo.transform.SetParent(group, false);
+        lightGo.transform.localPosition = bulb.localPosition - Vector3.up * 0.15f;
+        var light = lightGo.AddComponent<Light>();
+        light.type = LightType.Point;
+        light.color = new Color(1f, 0.7f, 0.42f);
+        light.intensity = 1.2f;
+        light.range = 6.5f;
+        light.shadows = LightShadows.None;
+    }
+
+    static Transform Slab(Transform parent, string name, Vector3 localCentre, Vector3 size, Material material)
+    {
+        var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Object.DestroyImmediate(go.GetComponent<Collider>());
+        go.name = name;
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = localCentre;
+        go.transform.localScale = size;
+        go.GetComponent<Renderer>().sharedMaterial = material;
+        go.isStatic = true;
+        return go.transform;
     }
 
     static void DoorTrigger(Transform interior, Transform parent, string name, Vector2 mid, Vector3 inward, float y, Transform destination)

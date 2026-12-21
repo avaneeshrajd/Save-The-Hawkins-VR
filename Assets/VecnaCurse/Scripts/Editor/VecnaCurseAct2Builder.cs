@@ -38,6 +38,9 @@ public static class VecnaCurseAct2Builder
         {
             { "", Lit("VC_Clock", Src + "vintage-grandfather-clock/textures/diffuse.jpg", Src + "vintage-grandfather-clock/textures/normal.jpg", 0.35f) },
         });
+        // The trunk door is a single-sided panel: seen from behind once it swings open it vanished. Give it a
+        // proper back: a copy of every face turned round with flipped normals, so the back shows lit wood too.
+        TwoSided(clock.Find("Trunk_Door").GetComponent<MeshFilter>(), "VC_ClockDoorTwoSided");
         VCOpenable trunkDoor = Openable(clock.Find("Trunk_Door"), VCOpenable.Kind.Hinge, false, 0f, creak, thunk, locked: true);
         var tdo = new SerializedObject(trunkDoor);
         tdo.FindProperty("lockedNote").stringValue = "The clock's case is locked. Its hands feel loose: grab them and turn them. The right time might open it.";
@@ -101,7 +104,7 @@ public static class VecnaCurseAct2Builder
 
     // ---------- Furniture ----------
 
-    static Transform Place(Transform root, string model, Vector3 position, float yaw, Dictionary<string, Material> mats)
+    internal static Transform Place(Transform root, string model, Vector3 position, float yaw, Dictionary<string, Material> mats)
     {
         string path = Models + model + ".fbx";
         var importer = (ModelImporter)AssetImporter.GetAtPath(path);
@@ -143,7 +146,7 @@ public static class VecnaCurseAct2Builder
     /// Wraps a moving part in a pivot at its hinge (the outer edge, on the front face) or in place for a
     /// drawer, and adds the grab-to-open behaviour. The swing direction is worked out so it opens outward.
     /// </summary>
-    static VCOpenable Openable(Transform part, VCOpenable.Kind kind, bool hingeAtPivot, float slide, AudioClip openClip, AudioClip lockedClip, bool locked = false)
+    internal static VCOpenable Openable(Transform part, VCOpenable.Kind kind, bool hingeAtPivot, float slide, AudioClip openClip, AudioClip lockedClip, bool locked = false)
     {
         Transform model = part.parent;
         Bounds b = WorldBounds(part);
@@ -221,7 +224,7 @@ public static class VecnaCurseAct2Builder
         return yaw * (model.name == "VC_Cupboard" ? Vector3.left : Vector3.forward);
     }
 
-    static Bounds WorldBounds(Transform t)
+    internal static Bounds WorldBounds(Transform t)
     {
         Renderer[] rs = t.GetComponentsInChildren<Renderer>();
         Bounds b = rs[0].bounds;
@@ -339,6 +342,13 @@ public static class VecnaCurseAct2Builder
         list.arraySize = leaks.Count;
         for (int i = 0; i < leaks.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = leaks[i];
         so.FindProperty("glow").objectReferenceValue = glow;
+        // The stairwell lies open behind the doorway, so a wall of collision stops the player until it unlocks.
+        var blockGo = new GameObject("Blocker");
+        blockGo.transform.SetParent(door, false);
+        blockGo.transform.localPosition = new Vector3(0.12f, h * 0.5f, 0f);
+        var block = blockGo.AddComponent<BoxCollider>();
+        block.size = new Vector3(0.1f, h, w);
+        so.FindProperty("blocker").objectReferenceValue = block;
         so.FindProperty("portal").objectReferenceValue = portal != null ? portal.GetComponent<VCDoorPortal>() : null;
         so.FindProperty("hum").objectReferenceValue = hum;
         so.FindProperty("rattleSource").objectReferenceValue = rattle;
@@ -460,7 +470,7 @@ public static class VecnaCurseAct2Builder
         dso.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    static void Photo(Transform parent, int number, string filePrefix, Vector3 position, Quaternion rotation, string backText, string memory, string objective, AudioClip pickClip)
+    internal static void Photo(Transform parent, int number, string filePrefix, Vector3 position, Quaternion rotation, string backText, string memory, string objective, AudioClip pickClip)
     {
         string file = null;
         foreach (string f in System.IO.Directory.GetFiles(PhotoDir, filePrefix + "*.png")) { file = f.Replace('\\', '/'); break; }
@@ -519,6 +529,46 @@ public static class VecnaCurseAct2Builder
         so.FindProperty("panelPicture").objectReferenceValue = unlit;
         so.FindProperty("pickClip").objectReferenceValue = pickClip;
         so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    static void TwoSided(MeshFilter filter, string assetName)
+    {
+        Mesh src = filter.sharedMesh;
+        if (src.name == assetName) return;
+        string path = "Assets/VecnaCurse/Models/Furniture/" + assetName + ".asset";
+        int n = src.vertexCount;
+        Vector3[] v = src.vertices, nr = src.normals;
+        Vector4[] tg = src.tangents;
+        Vector2[] uv = src.uv;
+        var verts = new Vector3[n * 2];
+        var norms = new Vector3[n * 2];
+        var tans = new Vector4[n * 2];
+        var uvs = new Vector2[n * 2];
+        for (int i = 0; i < n; i++)
+        {
+            verts[i] = verts[n + i] = v[i];
+            norms[i] = nr[i];
+            norms[n + i] = -nr[i];
+            if (tg.Length == n) { tans[i] = tg[i]; tans[n + i] = new Vector4(-tg[i].x, -tg[i].y, -tg[i].z, tg[i].w); }
+            if (uv.Length == n) uvs[i] = uvs[n + i] = uv[i];
+        }
+        int[] t = src.triangles;
+        var tris = new int[t.Length * 2];
+        for (int i = 0; i < t.Length; i += 3)
+        {
+            tris[i] = t[i]; tris[i + 1] = t[i + 1]; tris[i + 2] = t[i + 2];
+            tris[t.Length + i] = t[i] + n; tris[t.Length + i + 1] = t[i + 2] + n; tris[t.Length + i + 2] = t[i + 1] + n;
+        }
+        var mesh = new Mesh { name = assetName };
+        mesh.vertices = verts;
+        mesh.normals = norms;
+        mesh.tangents = tans;
+        mesh.uv = uvs;
+        mesh.triangles = tris;
+        mesh.RecalculateBounds();
+        AssetDatabase.DeleteAsset(path);
+        AssetDatabase.CreateAsset(mesh, path);
+        filter.sharedMesh = mesh;
     }
 
     static XRSimpleInteractable HandGrab(Transform hand)
@@ -589,7 +639,7 @@ public static class VecnaCurseAct2Builder
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    static void Scare(Transform root, VCOpenable trigger, AudioSource source, float delay, float flash, string note)
+    internal static void Scare(Transform root, VCOpenable trigger, AudioSource source, float delay, float flash, string note)
     {
         var go = new GameObject("Scare_" + trigger.name);
         go.transform.SetParent(root, false);
@@ -669,7 +719,7 @@ public static class VecnaCurseAct2Builder
         return r;
     }
 
-    static Material Lit(string name, string baseMap, string normalMap, float smooth)
+    internal static Material Lit(string name, string baseMap, string normalMap, float smooth)
     {
         string path = MatDir + "/" + name + ".mat";
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -686,7 +736,7 @@ public static class VecnaCurseAct2Builder
         return m;
     }
 
-    static Material Glass(string name, string baseMap)
+    internal static Material Glass(string name, string baseMap)
     {
         Material m = Lit(name, baseMap, null, 0.85f);
         m.SetFloat("_Surface", 1f);

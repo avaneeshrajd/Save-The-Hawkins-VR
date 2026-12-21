@@ -13,7 +13,7 @@ public static class VecnaCurseAmbienceBuilder
     const string ScenePath = "Assets/Save The Hawkins/Scenes/Vecna Curse.unity";
     const string AudioDir = "Assets/VecnaCurse/Audio";
     const string MatDir = "Assets/VecnaCurse/Materials/Furniture";
-    const int Rate = 22050;
+    internal const int Rate = 22050;
 
     [MenuItem("Save The Hawkins/Vecna Curse/Run Act 2 Ambience Setup")]
     public static void Build()
@@ -25,8 +25,14 @@ public static class VecnaCurseAmbienceBuilder
 
         // ---- Sound beds ----
         var amb = root.gameObject.AddComponent<VCAmbience>();
-        AudioSource night = Bed(root, "Night", Clip("VC_Amb_NightCrickets", NightLoop));
+        // The owner's recordings are long: stream them as Vorbis so they cost little memory on Quest.
+        const string nightPath = "Assets/Audio/Night_Sound.wav";
+        const string creelPath = "Assets/Audio/Creel_house_sound.mp3";
+        Stream(nightPath);
+        Stream(creelPath);
+        AudioSource night = Bed(root, "Night", AssetDatabase.LoadAssetAtPath<AudioClip>(nightPath));
         AudioSource house = Bed(root, "House", AssetDatabase.LoadAssetAtPath<AudioClip>(AudioDir + "/Intro/VC_Intro_Drone.wav"));
+        AudioSource houseRecording = Bed(root, "HouseRecording", AssetDatabase.LoadAssetAtPath<AudioClip>(creelPath));
         AudioSource upside = Bed(root, "UpsideDown", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/vecna_s_theme (1).mp3"));
         AudioSource heart = Bed(root, "Heartbeat", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Heart Beat.mp3"));
         var oneShotGo = new GameObject("HouseOneShot");
@@ -40,6 +46,7 @@ public static class VecnaCurseAmbienceBuilder
         var so = new SerializedObject(amb);
         so.FindProperty("night").objectReferenceValue = night;
         so.FindProperty("house").objectReferenceValue = house;
+        so.FindProperty("houseRecording").objectReferenceValue = houseRecording;
         so.FindProperty("upside").objectReferenceValue = upside;
         so.FindProperty("heartbeat").objectReferenceValue = heart;
         so.FindProperty("oneShot").objectReferenceValue = oneShot;
@@ -223,7 +230,20 @@ public static class VecnaCurseAmbienceBuilder
 
     // ---------- Synthesised sounds ----------
 
-    static AudioClip Clip(string name, System.Func<float[]> make)
+    internal static void Stream(string path)
+    {
+        var importer = AssetImporter.GetAtPath(path) as AudioImporter;
+        if (importer == null) return;
+        AudioImporterSampleSettings ss = importer.defaultSampleSettings;
+        if (ss.loadType == AudioClipLoadType.Streaming && ss.compressionFormat == AudioCompressionFormat.Vorbis) return;
+        ss.loadType = AudioClipLoadType.Streaming;
+        ss.compressionFormat = AudioCompressionFormat.Vorbis;
+        ss.quality = 0.6f;
+        importer.defaultSampleSettings = ss;
+        importer.SaveAndReimport();
+    }
+
+    internal static AudioClip Clip(string name, System.Func<float[]> make)
     {
         string path = AudioDir + "/" + name + ".wav";
         if (!System.IO.File.Exists(path))

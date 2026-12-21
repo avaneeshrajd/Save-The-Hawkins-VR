@@ -72,23 +72,10 @@ public class VCClockPuzzle : MonoBehaviour
         return Mathf.Repeat(Mathf.Atan2(Vector3.Dot(v, right), Vector3.Dot(v, Vector3.up)) * Mathf.Rad2Deg, 360f);
     }
 
-    float stuck;
-    bool hinted;
 
     void Update()
     {
-        // Safety net: three minutes after the clue photo with no answer, the clock "reminds" the player.
-        if (!solved && !hinted && VCPlayerState.Count("memory.2") > 0)
-        {
-            stuck += Time.deltaTime;
-            if (stuck > 180f)
-            {
-                hinted = true;
-                if (chime != null) chime.PlayOneShot(chime.clip, 0.5f);
-                if (VCBriefing.Instance != null)
-                    VCBriefing.Instance.ShowLead("His mother's note on the back of the photo: quarter past seven. Turn the clock's hands to it.", "HINT", 8f);
-            }
-        }
+        // Hints for a stuck player come from VCHints, like every other objective.
         if (holding == null || solved) return;
         float a = AngleOf(holding.position);
         float before = holdingHour ? hourAngle : minuteAngle;

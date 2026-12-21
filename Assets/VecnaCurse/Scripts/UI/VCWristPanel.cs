@@ -39,6 +39,13 @@ public class VCWristPanel : MonoBehaviour
     [Tooltip("Right index fingertip of the hand model, for tapping the watch.")]
     [SerializeField] private Transform tapFinger;
 
+    [Header("Inventory page (Session 29)")]
+    [Tooltip("Grid page inside the hologram; tapping the watch swaps between it and the status page.")]
+    [SerializeField] private GameObject inventoryPage;
+    [Tooltip("One per InventoryCells entry, in order: dimmed when the player has none.")]
+    [SerializeField] private CanvasGroup[] inventoryCells;
+    [SerializeField] private TMP_Text[] inventoryCounts;
+
     [Header("Tuning")]
     [Tooltip("The hologram opens when the watch face is turned within this angle of the player's eyes.")]
     [SerializeField] private float showAngle = 45f;
@@ -49,14 +56,21 @@ public class VCWristPanel : MonoBehaviour
 
     static readonly (string key, string label)[] ItemRows =
     {
-        ("battery", "BATT"), ("ammo", "AMMO"), ("flare", "FLARE"), ("cassette", "TAPE"), ("key", "KEY"), ("medkit", "MED"),
+        ("battery", "BATT"), ("ammo", "AMMO"), ("flare", "FLARE"), ("cassette", "TAPE"), ("key", "KEY"), ("medkit", "MED"), ("pebble", "PEBL"),
     };
 
+    /// <summary>Grid cells, in order: label shown under the icon, and how the count is read.</summary>
+    static readonly string[] InventoryLabels = { "BAT", "REVOLVER", "SLINGSHOT", "FLASHLIGHT", "AMMO", "BATTERY", "FLARE", "MEDKIT", "PEBBLE", "TAPES", "KEYS", "PHOTOS" };
+
+    /// <summary>True while the watch shows the inventory grid instead of the status page.</summary>
+    public static bool InventoryOpen { get; private set; }
+
+    readonly System.Collections.Generic.List<GameObject> statusOnly = new System.Collections.Generic.List<GameObject>();
     Transform head;
     MaterialPropertyBlock block;
     Vector3 panelScale;
     float open, alert, objectiveTime, lastTap = -9f;
-    bool unseen, reminded, forcedTag;
+    bool unseen, reminded, forcedTag, fingerAway = true;
 
     /// <summary>True while the watch is turned toward the player's eyes.</summary>
     public static bool Raised { get; private set; }
@@ -67,11 +81,40 @@ public class VCWristPanel : MonoBehaviour
     void Awake()
     {
         Instance = this;
+        // Room for a hint line under the objective.
+        if (objective != null) objective.fontSizeMin = Mathf.Min(objective.fontSizeMin, 12f);
         block = new MaterialPropertyBlock();
         panelScale = panel.localScale;
         group.alpha = 0f;
         if (tagGroup != null) tagGroup.alpha = 0f;
         if (beam != null) beam.localScale = new Vector3(1f, 0.001f, 1f);
+        // Everything on the status page except the shared frame (face, edges, brand line, LED).
+        foreach (Transform child in panel)
+        {
+            string n = child.name;
+            if (n == "Face" || n.StartsWith("Edge") || n == "AlertLed" || (inventoryPage != null && child.gameObject == inventoryPage)) continue;
+            statusOnly.Add(child.gameObject);
+        }
+        InventoryOpen = false;
+        ShowPage();
+    }
+
+    /// <summary>Swaps the hologram between the status page and the inventory grid.</summary>
+    public void ToggleInventory()
+    {
+        if (inventoryPage == null) return;
+        InventoryOpen = !InventoryOpen;
+        ShowPage();
+        Refresh();
+    }
+
+    void ShowPage()
+    {
+        if (inventoryPage == null) return;
+        inventoryPage.SetActive(InventoryOpen);
+        foreach (GameObject g in statusOnly) if (g != null) g.SetActive(!InventoryOpen);
+        // The curse, energy and light rows decide their own visibility again on the status page.
+        if (!InventoryOpen) Refresh();
     }
 
     void OnEnable()
@@ -95,6 +138,20 @@ public class VCWristPanel : MonoBehaviour
     {
         if (tagText != null) tagText.text = text;
         forcedTag = true;
+    }
+
+    /// <summary>Redraws the objective with the current hint under it; with alert, also beeps and floats "HINT".</summary>
+    public void ShowHint(bool alertPlayer)
+    {
+        Refresh();
+        if (!alertPlayer) return;
+        ShowTag("HINT\nCHECK WATCH");
+        alert = 6f;
+        unseen = true;
+        reminded = false;
+        objectiveTime = Time.time;
+        if (beep != null) beep.Play();
+        VCHaptics.Pulse(0.4f, 0.12f);
     }
 
     void OnObjective(string text)
@@ -172,39 +229,112 @@ public class VCWristPanel : MonoBehaviour
         if (alertLed != null) alertLed.color = alert > 0f && blink ? new Color(1f, 0.2f, 0.1f) : new Color(0.25f, 0.05f, 0.03f);
 
         // Tap the watch with the right index finger.
-        if (tapFinger != null && tapFinger.gameObject.activeInHierarchy && Time.time - lastTap > 0.8f
-            && Vector3.Distance(tapFinger.position, watch.position) < tapRadius)
+        // One tap per touch: the finger has to leave the watch before the next tap counts.
+        float fingerDistance = tapFinger != null && tapFinger.gameObject.activeInHierarchy
+            ? Vector3.Distance(tapFinger.position, watch.position) : 99f;
+        if (fingerDistance > tapRadius * 1.6f) fingerAway = true;
+        if (fingerAway && Time.time - lastTap > 0.4f && fingerDistance < tapRadius)
         {
+            fingerAway = false;
             lastTap = Time.time;
             if (beep != null) beep.Play();
             VCHaptics.Pulse(0.5f, 0.06f);
+            ToggleInventory();
             Tapped?.Invoke();
         }
     }
 
     void Refresh()
     {
-        if (objective != null) objective.text = string.IsNullOrEmpty(VCPlayerState.Objective) ? "--" : VCPlayerState.Objective.ToUpperInvariant();
+        if (objective != null)
+        {
+            string text = string.IsNullOrEmpty(VCPlayerState.Objective) ? "--" : VCPlayerState.Objective.ToUpperInvariant();
+            if (!string.IsNullOrEmpty(VCHints.Current)) text += "\n<color=#FFD36B>HINT: " + VCHints.Current + "</color>";
+            objective.text = text;
+        }
         SetBar(healthBar, VCPlayerState.Health / VCPlayerState.MaxHealth);
         SetBar(curseBar, VCPlayerState.Curse / VCPlayerState.MaxCurse);
+        // The curse row (fill, track, row) shows only once the curse has marked the player.
+        if (curseBar != null && curseBar.transform.parent != null && curseBar.transform.parent.parent != null)
+        {
+            GameObject curseRow = curseBar.transform.parent.parent.gameObject;
+            bool on = VCCurse.Active && !InventoryOpen;
+            if (curseRow.activeSelf != on) curseRow.SetActive(on);
+        }
         SetBar(energyBar, VCPlayerState.Energy / VCPlayerState.MaxEnergy);
-        if (energyRow != null) energyRow.SetActive(VCPlayerState.PowerUnlocked);
+        if (energyRow != null) energyRow.SetActive(VCPlayerState.PowerUnlocked && !InventoryOpen);
         SetBar(lightBar, VCPlayerState.LightCharge / 100f);
-        if (lightRow != null) lightRow.SetActive(VCPlayerState.HasFlashlight);
+        if (lightRow != null) lightRow.SetActive(VCPlayerState.HasFlashlight && !InventoryOpen);
+        RefreshInventory();
         if (items != null)
         {
             var text = new System.Text.StringBuilder();
             int shown = 0;
+            bool sling = VCPlayerState.Count(VCSlingshot.Item) > 0;
+            int perLine = sling ? 4 : 3;
             foreach (var (key, label) in ItemRows)
             {
+                if (key == "pebble" && !sling) continue; // pebbles only matter once the slingshot is found
                 int n = VCPlayerState.Count(key);
                 if (key == "key") foreach (var kv in VCPlayerState.Items) if (kv.Key.StartsWith("key.")) n += kv.Value; // every key kind
                 text.Append(label).Append(' ').Append(n.ToString("00"));
-                text.Append(++shown % 3 == 0 ? "\n" : "   ");
+                text.Append(++shown % perLine == 0 ? "\n" : sling ? "  " : "   ");
             }
             items.text = text.ToString().TrimEnd();
         }
     }
+
+    void RefreshInventory()
+    {
+        if (inventoryCells == null || inventoryCounts == null) return;
+        for (int i = 0; i < inventoryCells.Length && i < InventoryLabels.Length; i++)
+        {
+            string count;
+            bool have;
+            switch (i)
+            {
+                case 0: have = VCPlayerState.Count(VCNailBat.Item) > 0; count = have ? "" : "--"; break;
+                case 1:
+                    have = VCPlayerState.Count(VCRevolver.Item) > 0;
+                    count = have ? VCPlayerState.Count(VCRevolver.Loaded) + "/" + VCRevolver.Chambers : "--";
+                    break;
+                case 2: have = VCPlayerState.Count(VCSlingshot.Item) > 0; count = have ? "" : "--"; break;
+                case 3:
+                    have = VCPlayerState.HasFlashlight;
+                    count = have ? Mathf.CeilToInt(VCPlayerState.LightCharge) + "%" : "--";
+                    break;
+                case 9:
+                    int tapes = 0;
+                    foreach (var kv in VCPlayerState.Items) if (kv.Key.StartsWith("tape.") && kv.Value > 0) tapes++;
+                    have = tapes > 0;
+                    count = tapes.ToString();
+                    break;
+                case 10:
+                    int keys = VCPlayerState.Count("key");
+                    foreach (var kv in VCPlayerState.Items) if (kv.Key.StartsWith("key.")) keys += kv.Value;
+                    have = keys > 0;
+                    count = keys.ToString();
+                    break;
+                case 11:
+                    int photos = 0;
+                    foreach (var kv in VCPlayerState.Items) if (kv.Key.StartsWith("memory.") && kv.Value > 0) photos++;
+                    have = photos > 0;
+                    count = photos + "/4";
+                    break;
+                default:
+                    string key = i == 4 ? VCRound.Item : i == 5 ? "battery" : i == 6 ? VCFlare.Item : i == 7 ? VCMedkit.Item : VCSlingshot.Ammo;
+                    int n = VCPlayerState.Count(key);
+                    have = n > 0;
+                    count = "x" + n;
+                    break;
+            }
+            if (inventoryCells[i] != null) inventoryCells[i].alpha = have ? 1f : 0.3f;
+            if (i < inventoryCounts.Length && inventoryCounts[i] != null) inventoryCounts[i].text = count;
+        }
+    }
+
+    /// <summary>Labels for the inventory grid, used by the builder.</summary>
+    public static string[] CellLabels => InventoryLabels;
 
     static void SetBar(Image bar, float value)
     {

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Background sound for Chapter 1. Outside on the street: a normal night (crickets and wind). Inside the Creel
+/// Background sound for Chapter 1. Outside on the street: the owner's night sound, once the sky has turned to night. Inside the Creel
 /// House: a low drone with creaks, knocks and whispers at random spots around the player, which get louder and
 /// more frequent for a while after a scare (see <see cref="Scare"/>), with a heartbeat. In the Upside Down and the
 /// Mindscape: Vecna's theme. Each bed crossfades as the player moves between places.
@@ -12,6 +12,9 @@ public class VCAmbience : MonoBehaviour
 
     [SerializeField] private AudioSource night;
     [SerializeField] private AudioSource house;
+    [Tooltip("The owner's Creel House recording, played under the drone inside the house.")]
+    [SerializeField] private AudioSource houseRecording;
+    [SerializeField] private float houseRecordingVolume = 0.5f;
     [SerializeField] private AudioSource upside;
     [SerializeField] private AudioSource heartbeat;
     [SerializeField] private AudioSource oneShot;
@@ -40,7 +43,7 @@ public class VCAmbience : MonoBehaviour
     {
         Instance = this;
         InHouse = false;
-        foreach (AudioSource s in new[] { night, house, upside, heartbeat })
+        foreach (AudioSource s in new[] { night, house, houseRecording, upside, heartbeat })
             if (s != null) { s.volume = 0f; s.loop = true; s.Play(); }
         nextSound = Time.time + 8f;
     }
@@ -60,8 +63,11 @@ public class VCAmbience : MonoBehaviour
         bool scared = scare > 0f;
         scare -= Time.deltaTime;
 
-        Fade(night, realm ? 0f : InHouse ? nightVolume * 0.12f : nightVolume);
+        // The night sound starts as the opening day sky turns to night.
+        float dark = Mathf.Clamp01((1f - VCChapterWelcome.Day) * 1.5f - 0.5f);
+        Fade(night, realm ? 0f : (InHouse ? nightVolume * 0.12f : nightVolume) * dark);
         Fade(house, InHouse ? houseVolume * (scared ? 2f : 1f) : 0f);
+        Fade(houseRecording, InHouse ? houseRecordingVolume * (scared ? 1.4f : 1f) : 0f);
         Fade(upside, realm ? upsideVolume : 0f);
         Fade(heartbeat, InHouse && scared ? heartbeatVolume : 0f);
 
@@ -76,9 +82,13 @@ public class VCAmbience : MonoBehaviour
         }
     }
 
+    /// <summary>Set while the Walkman plays: the beds drop to 35% so the music sits on top.</summary>
+    public static bool Ducked { get; set; }
+
     static void Fade(AudioSource s, float target)
     {
         if (s == null) return;
+        if (Ducked) target *= 0.35f;
         s.volume = Mathf.MoveTowards(s.volume, target, Time.deltaTime * 0.35f);
     }
 }

@@ -52,7 +52,7 @@ public class VCWatchTutorial : MonoBehaviour
         {
             briefing.HideNote();
             yield return new WaitForSeconds(2.5f);
-            briefing.ShowLead("The hologram shows your objective, health, curse and items.\nTap the watch with your right finger to reread the case file.", "WATCH", 7f);
+            briefing.ShowLead("The hologram shows your objective, health and curse.\nTap the watch with your right finger to see everything you carry.\nPress X while looking at it to reread the case file.", "WATCH", 7f);
         }
         waiting = false;
     }

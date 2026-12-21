@@ -90,6 +90,9 @@ public class VCIntroSlideshow : MonoBehaviour
     [SerializeField] private AudioClip tickClip;
     [SerializeField] private AudioClip flashClip;
     [SerializeField] private float ambienceVolume = 0.55f;
+    [Tooltip("Story music (the owner's theme). Starts when the story panel appears, fades out at the end.")]
+    [SerializeField] private AudioSource music;
+    [SerializeField] private float musicVolume = 0.6f;
     [SerializeField] private float homeFadeInSeconds = 1.5f;
 
     [Header("Colours")]
@@ -264,6 +267,13 @@ public class VCIntroSlideshow : MonoBehaviour
             ambience.loop = true;
             ambience.Play();
             StartCoroutine(FadeVolume(ambience, ambienceVolume, 2.5f));
+        }
+        if (music != null && music.clip != null)
+        {
+            music.volume = 0f;
+            music.loop = true;
+            music.Play();
+            StartCoroutine(FadeVolume(music, musicVolume, 1.5f));
         }
         if (fader != null) yield return fader.FadeTo(0f, 1.8f);
 
@@ -708,6 +718,7 @@ public class VCIntroSlideshow : MonoBehaviour
         // A skip during the opening fade-in would hide the bulb fall behind black; clear it first.
         if (fader != null && fader.Alpha > 0.01f) StartCoroutine(fader.FadeTo(0f, 0.3f));
         if (darkness != null) StartCoroutine(Reveal(0.4f));
+        if (music != null && music.isPlaying) StartCoroutine(FadeVolume(music, 0f, 2.5f));
         yield return HidePanel(withFlash ? 0.8f : 0.3f);
 
         if (withFlash)

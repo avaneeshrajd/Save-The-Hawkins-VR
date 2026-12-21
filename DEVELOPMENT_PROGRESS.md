@@ -1817,6 +1817,547 @@ The owner found the grid cards and text too small in the headset, so the grid is
   - No errors.
 - **Not tested:** how everything sounds in the headset, the night bed outside, the Upside Down music, and grabbing photo 2 with a real hand.
 
+### Real basement stairs and the owner's night sound (Session 28)
+- **Basement stairs replace the black-screen teleport:**
+  - The hall's basement doorway now opens onto a stairwell, not a portal (`BuildStairwell` in `VecnaCurseCreelInteriorBuilder`). It is 1.2 m wide, centred on local z 9.
+  - Layout: a top landing from x 1 to 2, then 20 steps (0.3 m × 0.2 m) down to the basement level at x 8. The steps sit on a hidden 34° walk ramp, under the CharacterController's 45° limit.
+  - Plaster and stone side walls, a sloped ceiling, a handrail and one dim bare bulb with a point light.
+  - New room `StairBottom` (8..12, 8..14 at y -4, basement theme) joins the stairs to the basement through the old (12, 13) door.
+  - `VC_Portal_BasementDown`, `VC_Portal_BasementUp` and their arrival markers are removed. `StairDoors` keeps both stair doorways open, with no closed-door box and no black void card.
+  - The locked door now has a `Blocker` collider in the doorway, switched off by `VCLockedDoor.Unlock()`. Before, the wall's closed-door box did this job.
+- **Night sound:** the street bed now plays the owner's `Assets/Audio/Night_Sound.wav`, streamed as Vorbis.
+  - It fades in as the opening day sky turns to night: `VCChapterWelcome.Day` goes from 1 (day) to 0 (night) and is 0 in scenes without the welcome.
+  - The synthesised cricket loop is no longer used.
+- **Rebuild order:** Milestone 10 rooms, then 15 checkpoints, then 17b briefing, then 18 flashlight, then Act 2 Creel House, then Act 2 Ambience.
+- **Unlock fix found in testing:** the door's grab box filled the doorway after unlocking. `Unlock()` now disables the door's own colliders.
+- **Checked in Play Mode** (CharacterController moves, resumed at ring 3):
+  - The locked door stopped the player at x 400.66.
+  - After unlocking, the player walked from the hall down the stairs (y 0 to -4 by x 408.7), north across the landing and east into the basement, and reached checkpoint 4 (saved).
+  - Screenshots looking down from the hall and up from the foot of the stairs.
+  - New game: the night bed was at volume 0 at t 1 s in daylight and 0.45 by t 27 s once the sky had turned to night.
+  - No errors.
+- **Not tested:** walking it in the headset with the thumbstick, and how the stair light and night sound feel there.
+
+- **Clock door see-through when open (Session 28):**
+  - **Cause:** the owner's trunk door is a single-sided panel, so once it swung open its back was culled and it looked transparent.
+  - **Fix:** `VecnaCurseAct2Builder.TwoSided` saves `Models/Furniture/VC_ClockDoorTwoSided.asset`, a copy of the door mesh with every face duplicated, reversed and its normals flipped, so the back renders as lit wood with the same texture.
+  - A double-sided material was tried first and rejected: its back face lit pale grey.
+  - **Checked:** a Play Mode screenshot after solving the clock shows the open door's back as solid wood.
+
+### Stuck-player hints (Session 28)
+- **`Core/VCHints.cs`:** each search or puzzle objective has up to three hints, from a nudge to nearly the answer.
+  - **When:** every 5 minutes without progress, the next hint appears.
+  - **Progress** means a new item, a drawer or door opened for the first time, or a new objective; it restarts the 5 minutes.
+  - **A new step** (a different objective, or the item that ends the step) restarts from hint 1.
+- **Showing a hint:**
+  - It appears under the objective on the watch in amber ("HINT: …"). The objective text can now shrink to size 12 to make room.
+  - The watch beeps and buzzes, and "HINT / CHECK WATCH" floats over the wrist.
+  - The first time the watch is raised after a new hint, a readable "HINT n / 3" note also shows (`VCBriefing.ShowLead`).
+  - The last hint also switches on a yellow floor beacon (a collectable-style marker with a column) at the thing to find.
+- **When hints wait:** objectives with no entry (fights, chases) get no hints. `VCHints.Suppressed` pauses them, and so does the briefing.
+- **The clock puzzle's own 3-minute hint is removed**, since `VCHints` now covers it.
+- **Builder:** `Editor/VecnaCurseHintsBuilder.cs`, menu "Run Chapter 1 Hints Setup" (run after Act 2). It has 10 entries:
+  - The street rings (walk, walkie, porch), and going inside.
+  - The flashlight (beacon).
+  - Photo 1, then photo 2, keyed on `memory.1` and `memory.2` (beacons at the hall photo and the dresser).
+  - Setting the clock (beacon at the clock) and taking the key (beacon).
+  - Unlocking the door (beacon), going down, and searching the basement (beacon at photo 3).
+  - **Add an entry for every new search or puzzle objective.**
+- **Checked in Play Mode:**
+  - Three forced hints on "Search the Creel House" came in order, and the photo 1 beacon switched on with the third.
+  - Getting `memory.1` cleared the hint, switched the beacon off and moved to the photo 2 hints.
+  - In the house, the flashlight hint showed and raising the watch opened the "HINT 1 / 3" note (screenshot).
+  - No errors.
+- **Not tested:** the real 5-minute timing in the headset, and how readable the hint line is on the watch.
+
+### Milestone 19: nail bat physics melee (Session 28)
+- **`Core/VCDamageable.cs`:** the shared health component for anything weapons can hurt: `TakeHit(damage, point, direction)` and the `Damaged` and `Died` events. Demodogs and the Demogorgon will use it.
+- **`Player/VCNailBat.cs`:**
+  - **Grip:** the owner's bat (3k triangles) is grabbed by the handle (attach point 10 cm from the knob).
+  - **Hits:** a trigger capsule on the barrel finds `VCDamageable` targets.
+  - **Damage** depends on the barrel tip's speed: none below 1.8 m/s, then 8 to 40 between 1.8 and 7 m/s. Each target can be hit at most every 0.4 s.
+  - Loose rigidbodies get pushed. Hitting walls plays a dull thud with a buzz but does no damage.
+  - **Feedback:** hit sound pitch-varied, splinters, controller buzz scaled by swing speed, and a whoosh on fast swings.
+  - **Back slot:** let go and after 0.6 s it hangs over the right shoulder (`VC_BatBackSlot` under the XR Origin, handle about 25 cm below the eyes, behind the shoulder). Reach over to draw it.
+  - Its colliders ignore the player's CharacterController.
+  - Saved as `weapon.bat`: after a resume it starts on the back.
+  - The first grab shows a "NAIL BAT" how-to note.
+- **`Core/VCBreakable.cs`:** wooden crates.
+  - Each hit shakes the crate, cracks and splinters it.
+  - Once its health runs out, the crate hides, 8 loose planks fly from the blow and shrink away after 5–7 s, and the hidden `Contents` appear. Saved as `broken.<id>`.
+- **Builder:** `Editor/VecnaCurseBatBuilder.cs`, menu "Run Milestone 19 Nail Bat Setup" (run after Act 2).
+  - The bat leans on the west wall of the stair-bottom landing at (408.3, -4, 12.4), with a yellow marker.
+  - 3 slatted crates (45 health: two strong swings) stand in free basement corners. Crate 1 hides a battery.
+  - Synthesised sounds: `VC_Bat_Hit`, `VC_Bat_Thud`, `VC_Wood_Crack` and `VC_Wood_Break`.
+- **Checked in Play Mode:**
+  - The grab added `weapon.bat`.
+  - A 6 m/s hit took a crate from 45 to 11, a 1 m/s tap did nothing, and a 7.5 m/s hit broke it. The battery and its ring appeared and `broken.ch1_crate1` was saved.
+  - On release the bat moved to the back slot.
+  - Standing with the bat on the back caused no drift.
+  - Screenshots of the bat, the crates and the broken crate.
+  - No errors.
+- **Not tested:** real swings in the headset (the feel, the damage thresholds and the hit trigger at speed), and reaching the back slot.
+- **Next milestone:** 20, the slingshot.
+
+### Milestone 20: slingshot (Session 28)
+- **`Player/VCSlingshot.cs`:** two-handed slingshot.
+  - Hold it by the handle in one hand. Grab the pouch between the fork tips with the other hand and pull back (up to 0.5 m).
+  - A live band (LineRenderer) runs from each tip to the pouch. A pebble sits in the pouch while there is ammo. The pulling hand buzzes harder the further it pulls.
+  - Let go of the pouch: a pebble flies forward at up to 30 m/s, scaled by the pull. Pulls under 12% do nothing. Each shot uses one `pebble` item.
+  - The pouch can only be grabbed while the slingshot is held.
+  - Let go of the slingshot and after 0.6 s it hangs on the left hip (`VC_SlingHipSlot` under the XR Origin).
+  - Its colliders ignore the player's CharacterController.
+  - Saved as `weapon.slingshot`. The first grab gives 10 pebbles and shows a "SLINGSHOT" how-to note.
+  - The model's loose rubber and seat meshes are removed; the live band replaces them.
+- **`Player/VCPebble.cs`:** on first impact does 5–12 damage to any `VCDamageable`, clacks, and calls `VCNoise.Make`. It is removed after 6 s.
+- **`Core/VCNoise.cs`:** a static noise event (position, loudness in metres). The demodog and Demogorgon AI (milestones 26–27) will listen to it, so pebbles can lure enemies away.
+- **Watch:** a `PEBL` count appears in the item rows once the slingshot is found (four items per row, tighter spacing so it fits).
+- **Builder:** `Editor/VecnaCurseSlingshotBuilder.cs`, menu "Run Milestone 20 Slingshot Setup" (run after Act 2).
+  - The slingshot lies on the son's bed (396.3, 0.65, 14.3), with a yellow ring on the floor at the foot of the bed.
+  - Pebble pouches (+5 each): one on the bedroom nightstand, one on the basement shelf.
+  - Three glass bottles on the basement table, which break in one hit (`VCBreakable`, saved).
+  - Pebble prefab `Prefabs/Chapter1/VC_Pebble.prefab`. Synthesised sounds `VC_Sling_Snap` and `VC_Pebble_Clack`.
+  - Items are placed on the visible mesh surface, because furniture collision boxes are taller than the furniture.
+- **Checked in Play Mode:**
+  - The grab added the slingshot and 10 pebbles.
+  - Pulling the pouch 0.45 m gave pull 0.90, and the band stretched (screenshot).
+  - On release the pebble flew at 27 m/s and pebbles went from 10 to 9.
+  - The pebble broke bottle 1 and raised one noise event.
+  - On release the slingshot moved to the hip slot.
+  - The pouch pickup gave +5 pebbles, and the watch shows `PEBL 14` within the box width.
+  - No errors.
+- **Not tested:**
+  - Aiming and pulling in the headset.
+  - Hip reach.
+  - The resume-to-hip path.
+  - Pebble damage on enemies (there are no enemies yet).
+- **Next milestone:** 21, flares.
+
+### Milestone 21: road flares (Session 28)
+- **Flare belt (`Player/VCFlareBelt.cs`):**
+  - `VC_FlareBelt` sits under the XR Origin, on the left of the chest. It follows the head's facing.
+  - While the player has a `flare`, a flare model shows strapped there.
+  - Grabbing it uses one flare and puts a live flare in that hand. The hand's selection is swapped one frame later.
+  - With no flares the strapped flare is hidden and the belt can't be grabbed.
+- **Live flare (`Player/VCFlare.cs`, prefab `Prefabs/Chapter1/VC_FlareLive.prefab`):**
+  - **Lighting:** pull the cap off with the other hand (the cap is its own `XRSimpleInteractable` and drops away), or squeeze the trigger.
+  - **Burning:** a red point light (range 8 m) flickering on Perlin noise, sparks, smoke, an ignite sound and a looping hiss.
+  - It burns for 30 s and fades over the last 5 s. A spent flare is removed after 20 s.
+  - **Throwing:** let go to throw (`throwOnDetach`, scale 1.4).
+  - **Unlit release:** letting go of an unlit flare puts it back on the belt (refunds the item).
+  - **Noise:** lighting calls `VCNoise.Make` with loudness 12.
+- **`Core/VCFireZone.cs`:**
+  - A static list of burning zones with a 3 m radius. `VCFireZone.Near(point, out zone)` finds the zone covering a point.
+  - Enabled only while the flare burns.
+  - The monster AI (milestones 26–27) will keep out of it, and vines (milestone 28) will burn in it.
+- **`Player/VCSingleHolder.cs`:** an `IXRSelectFilter` that stops the second hand from snatching a held item. Added to the flare and the slingshot, so the second hand can reach the cap or pouch.
+- **Fix to milestone 20:**
+  - The hands' near casters ignore trigger colliders (`QueryTriggerInteraction.Ignore`), so the slingshot pouch, which was a trigger, could not be grabbed in the headset.
+  - The pouch and the flare cap now use solid colliders.
+- **Builder:** `Editor/VecnaCurseFlareBuilder.cs`, menu "Run Milestone 21 Flares Setup" (run after the milestone 20 setup).
+  - Two flare boxes (+2 each, with yellow rings): one on the dining room table (405.9, 0.8, 4.9), one on the basement shelf (412.45, -2.04, 16).
+  - Synthesised `VC_Flare_Hiss` (a loop with cross-faded ends) and `VC_Flare_Ignite`.
+  - Soft particle texture `Textures/VC_SoftDot.png`.
+  - `VecnaCurseSlingshotBuilder.TopAt` (mesh-surface placement) is now shared.
+- **Checked in Play Mode:**
+  - The box pickup gave 2 flares.
+  - Drawing from the belt put a flare in the right hand and the count dropped to 1.
+  - The left hand could not steal the held flare.
+  - Grabbing the cap lit it: light 3.7, hiss playing, 27 sparks, the cap dropped. The fire zone covered 2 m away but not 4 m (screenshot of the red-lit basement).
+  - Released lit, it stayed lit on the floor, faded, then burned out: light off, no zones.
+  - An unlit release refunded the flare (0 to 1) and removed the object.
+  - The trigger lights it.
+  - With no flares the belt is hidden and its collider disabled.
+  - No errors.
+- **Not tested:**
+  - Real throws and reaching the belt in the headset.
+  - Whether the belt causes accidental grabs near the chest.
+  - Fire-zone reactions (no enemies yet).
+- **Next milestone:** 22, the revolver.
+
+### Milestone 22: Nagant revolver with gate loading (Session 28)
+- **`Player/VCRevolver.cs`:** a seven-chamber 1895 Nagant.
+  - **Firing (trigger):**
+    - The hammer and trigger move and the cylinder turns one chamber.
+    - Muzzle flash (two crossed quads plus a 50 ms point light), synthesised bang, a full-strength controller buzz, and a visual kick on the model.
+    - Hitscan to 60 m (triggers ignored) does 50 damage to `VCDamageable` and pushes rigidbodies.
+    - Impact dust, and a bullet-hole decal on static surfaces (removed after 30 s).
+    - `VCNoise.Make` with loudness 30.
+  - **Dry fire:** with an empty cylinder or the gate open, the trigger only clicks.
+  - **Loading gate:** the secondary button on the holding hand (B or Y) opens and closes the side gate. Opening drops the spent cases (`VC_SpentCase` prefab).
+  - **Loading:** while the gate is open, a held `VCRound` within 6 cm of the gate is loaded. That adds one to the loaded count, turns the cylinder and clicks.
+  - Loaded rounds are saved as the item `revolver.loaded`.
+  - **First grab:** adds `weapon.revolver` and 4 loaded rounds, and shows a "REVOLVER" how-to note.
+  - **Holster:** let go and after 0.6 s it hangs on the right of the chest, barrel down (`VC_RevolverHolster`).
+- **`Player/VCRound.cs`:** a grabbable round. Releasing it anywhere except the gate refunds it to `ammo`.
+- **`Player/VCItemPouch.cs`:** a generic body pouch that hands out one item per grab.
+  - Used as `VC_AmmoPouch` at the belt, left of the belly (offset -0.1, -0.6, 0.16).
+  - It shows only once the revolver is found, and can only be grabbed while there is spare `ammo`.
+- **Builder:** `Editor/VecnaCurseRevolverBuilder.cs`, menu "Run Milestone 22 Revolver Setup" (run after milestone 21).
+  - The model is scaled 1.85× to real size.
+  - Pivots for the moving parts: the cylinder at its centre, the hammer at its base, the trigger at its top, and the gate flap at its lower edge.
+  - The muzzle point comes from the barrel-front vertices and the grip attach point from the lower body vertices.
+  - The model's texture turned out to be a light grey detail mask, so the material is tinted dark blued steel (metallic 0.75). The 4096 px texture is capped at 1024 for Quest.
+  - **Placement for now:** the gun lies on the basement table with a flat yellow ring, plus two ammo boxes (+7 each): one on the table, one on the basement shelf. **Move the gun to Act 3 when milestone 32 is built.**
+  - Synthesised sounds: `VC_Revolver_Bang`, `_Dry`, `_Gate` and `_Load`.
+- **Checked in Play Mode:**
+  - The grab gave 4 loaded rounds and the ring was removed.
+  - One shot from 0.75 m hit and broke bottle 3. Loaded went from 4 to 3 and the noise event had loudness 30. Muzzle-flash light seen in a screenshot.
+  - The gate opened and dropped 1 spent case. With the gate open, the trigger dry-fired.
+  - The pouch handed a round to the left hand (ammo 7 to 6). Moved to the gate, the round loaded (loaded 3 to 4) and was removed with no refund.
+  - The gate closed. On release the gun went to the chest holster (0.16, -0.42, 0.10 from the head).
+  - The watch showed AMMO 06.
+  - No errors.
+- **Not tested:**
+  - The B and Y buttons on a real controller.
+  - The grip angle in the hand: the attach rotation is identity and may need a pitch offset after headset testing.
+  - Aiming feel, recoil and loudness in the headset.
+- **Next milestone:** 23, the curse meter.
+
+### Creel House recording (Session 28)
+- `VCAmbience` has a new bed, `houseRecording`: the owner's `Assets/Audio/Creel_house_sound.mp3` plays inside the house at 0.5 volume (×1.4 during a scare), under the synthesised drone and the one-shot creaks, knocks and whispers. It fades out outside.
+- The Ambience builder now streams both owner recordings (night and Creel House) as Vorbis q 0.6 through a shared `Stream()` helper.
+- **Checked in Play Mode:**
+  - Inside: HouseRecording at volume 0.50, Streaming, playing.
+  - On the street: 0.00.
+
+### Milestone 23: curse meter and visions (Session 28)
+- **`Core/VCCurse.cs` (`VC_Curse`):** drives `VCPlayerState.Curse`.
+  - **Switching on:** it switches on once the player holds `memory.3` (memory photo 3 in the basement: "the curse marks you"). That saves `curse.active`, shows a "CURSED" lead note and flashes "CURSE AWAKE" on the watch.
+  - **Rates:**
+    - Dark: +0.6/s, about 2.8 minutes from empty to full.
+    - Cursed: +1.2/s, inside the Upside Down realm or a `VCCurseZone`.
+    - Lit: −0.1/s. Lit means the flashlight is on, a burning flare (`VCFireZone`) is close, or the player is within half the range of a scene point or spot light. Lights on the rig, collectable markers and checkpoint rings don't count; the lamp list is rescanned every 3 s.
+    - Paused while a briefing is pending.
+  - Changes are written in half-point steps, so the watch doesn't redraw every frame.
+  - **Stages:**
+    - 25%, headache: a dark red vignette pulse, a synthesised double thump and a light buzz, every 15–25 s.
+    - 50%, visions: a constant faint red edge, red flashes with a thump or whisper, and a 40% chance of the shadow runner, every 12–20 s.
+    - 75%, Vecna's clock: a stronger red edge, a three-strike detuned bell chime, and a 50% chance of the shadow runner, every 10–16 s.
+    - On reaching a new stage the watch tag flashes the percentage.
+  - **100%, levitation:**
+    - Locomotion providers, the body transformer and the CharacterController are paused.
+    - The rig rises 0.6 m over 1.5 s, hangs for 3.5 s with the view nearly red and a roar, then drops.
+    - Then: −35 health (the normal death and checkpoint restart if health runs out), curse set to 60, and everything restored.
+  - **Respawn:** after a death, the curse is capped at 30.
+- **`Core/VCCurseZone.cs`:** world-box cursed places. There are three: the memory room, the basement vines and the bedroom vines.
+- **Watch:** the CURSE row is hidden until the curse is active.
+- **Vignette:** `VC_CurseVignette`, a quad on the camera at 6.5 cm (just behind the damage vignette) using a copy of the damage vignette material in dark red (`Materials/VC_CurseVignette.mat`). Its alpha is set through a property block.
+- **Builder:** `Editor/VecnaCurseCurseBuilder.cs`, menu "Run Milestone 23 Curse Meter Setup" (run after milestone 17c and the ambience setup). Synthesised sounds: `VC_Curse_Thump`, `VC_Curse_Chime` and `VC_Curse_Roar`.
+- **Checked in Play Mode:**
+  - At checkpoint 4 the curse was off and the watch row hidden.
+  - Adding `memory.3` activated it. In the dark it rose 0 to 2 in 3 s.
+  - Near a test lamp the reason was "lit"; in the memory room it was "cursed".
+  - At 26% the stage was 1 and the pulse fired.
+  - At 80% the red edges showed (screenshot).
+  - At 100% the rig rose 0.63 m with the CharacterController off. After the drop: lift 0, controller back on, all providers restored, health 100 to 65, curse 60 (then rising again in the memory room).
+  - No errors.
+- **Not tested:**
+  - Comfort of the levitation and vignette in the headset.
+  - Whether the real lamps in each area count as "lit" as intended.
+  - Rate tuning over a real play-through.
+- **Next milestone:** 24, the Walkman and cassettes (they lower the curse).
+
+### Milestone 24: Walkman and cassettes (Session 28)
+- **`Player/VCWalkman.cs`:**
+  - **Controls:** the trigger plays or stops. B or Y skips to the next owned tape (and keeps playing if music was on).
+  - **Music:** 2D, as if on headphones. While playing it sets `VCAmbience.Ducked`, which drops every ambience bed to 35%. The LED pulses red.
+  - **Belt:** let go and after 0.6 s it clips to the front right of the belt (`VC_WalkmanBelt`, 0.12, -0.62, 0.16 from the head) and keeps playing.
+  - **Battery:** uses the shared `battery` item. One battery is 90 s, tracked as `walkman.charge` (0–100) and drained one point at a time. When the charge runs out it loads the next battery on its own; with none left it stops with a click and a "NO BATTERY" watch tag.
+  - **First grab:** adds `walkman`, a full charge, tape 1 (`tape.1` + `cassette`) and a "WALKMAN" how-to note.
+  - **Owned tapes:** tape N is owned with `tape.N` or the pickup's `got.tapeN`.
+- **Curse link (`VCCurse`):** while the Walkman plays, the rate is −2.5/s (reason "music") wherever the player is, and the curse symptoms are suppressed.
+- **Music:**
+  - Two original songs, composed and rendered by the builder (no outside music):
+    - `VC_Tape1_HawkinsNights`: 100 bpm, Am–F–C–G, 16 bars, 38.4 s.
+    - `VC_Tape2_RunningUp`: 124 bpm, Dm–Bb–F–C, driving, 20 bars, 38.7 s.
+  - Each has a detuned-saw pad, a square sixteenth-note arpeggio, an eighth-note bass, and synthesised kick and snare (plus hi-hat on tape 2).
+  - They end on the bar line so they loop, and are imported streamed as Vorbis.
+- **Builder:** `Editor/VecnaCurseWalkmanBuilder.cs`, menu "Run Milestone 24 Walkman Setup" (run after milestone 23).
+  - The Walkman stands at the west end of the basement table (414.2, -3.15, 17.05), next to memory photo 3, with a yellow ring. It was first put on the shelf, but a shelf box hid it.
+  - The model's headphones are hidden; the LED gets an unlit red material.
+  - Tape 2 ("RUNNING UP") is a `VCPickup` (`cassette` +1, id `tape2`) on the bedroom's right nightstand. Tape 3 is for Act 3.
+  - `VecnaCurseAmbienceBuilder.Stream` is now shared.
+- **Checked in Play Mode:**
+  - The grab gave tape 1, 1 cassette and charge 100. The trigger played tape 1 with the ambience ducked.
+  - The curse went from 50 to 39.1 in about 4.4 s (reason "music") and the charge from 100 to 96.
+  - On release it clipped to the belt and kept playing. Adding tape 2 and pressing "next" switched to `VC_Tape2_RunningUp`.
+  - Ducked levels: house drone 0.30 to 0.11, Creel recording 0.50 to 0.18.
+  - With charge at 1 and one battery, it loaded the battery (charge 99, batteries 0). At 0 with no battery it stopped, un-ducked, and the curse reason went back to "dark".
+  - No errors.
+- **Not tested:**
+  - How the music sounds and feels in the headset (it is procedural synth; replace it with your own tracks if you prefer: assign clips to the Walkman's `tapes` list).
+  - B and Y on real controllers.
+  - Reaching the belt.
+- **Next milestone:** 25, the search system.
+
+### Owner music: Walkman tape 1 and intro theme (Session 28)
+- **Licence note:** both files are the owner's own additions of copyrighted songs: Kate Bush's "Running Up That Hill" and the Stranger Things theme. They are fine for private testing, but a public or store release needs a licence or replacements. Each is a single field to swap.
+- **Walkman:**
+  - Tape 1 is now `Assets/Audio/running_up_that_hill.mp3` ("RUNNING UP THAT HILL"), at headphone volume 0.5.
+  - The synth songs move to tape 2 ("HAWKINS NIGHTS", the bedroom nightstand pickup) and tape 3 ("RUNNING UP", kept for Act 3).
+  - All are streamed as Vorbis.
+- **Intro story music:**
+  - `VCIntroSlideshow` has a new `music` source.
+  - `Assets/Audio/stranger_things.mp3` (2D, looping, streamed) fades in to 0.6 over 1.5 s the moment the story panel appears, alongside the existing drone, and fades out over 2.5 s when the story ends.
+  - `VecnaCurseIntroBuilder.SetupMusic` is used by the intro build, and a new menu, "Add Intro Story Music", patches the Intro scene without rebuilding it.
+- **Checked in Play Mode:**
+  - In the Intro scene, `stranger_things` was playing, 2D and streamed, at 0.60 after the fade (the seen flag was restored after the test).
+  - The Walkman played `running_up_that_hill` at volume 0.5, 2D.
+
+### Milestone 25: search system (Session 28)
+- **Loot kit (`Editor/VecnaCurseLoot.cs`, for every act builder):**
+  - `Place(kind, parent, id, spot)` builds a battery, ammo box, flare box, pebble pouch or medkit pickup by reusing each milestone's maker (now internal).
+  - `Fill(parent, container, id, spot, table, scarcity, force, ringScale)` rolls loot from the container id (`Animator.StringToHash` seed, so it is the same every build), places it riding with the container, and sets the ring's `revealWith` to the container.
+  - Scarcity 0–1 halves batteries, ammo and medkits and triples empty results at 1, for the later acts.
+  - `HouseTable` weights: battery 3, pebbles 2, empty 2, flares 1, medkit 1, ammo 1.
+  - `SearchBox(...)` builds a reusable cardboard box: collidable walls, and a lid on a `VCOpenable` hinge along the back top edge (pivot rotated so the lid lifts by hand), with loot inside and its ring scaled to 0.6.
+- **Medkits:**
+  - `Player/VCMedkit.cs`: squeeze the trigger to heal +40 over 2 s, with a green glow, a "+40 HP" watch tag, a memory-flash tint, haptics and a synthesised velcro-and-tone sound. Then it is gone. Releasing an unused kit refunds it.
+  - `VC_MedPouch` (a `VCItemPouch` with the new `hideWhenEmpty`) sits behind the left hip (-0.17, -0.62, -0.12) and shows only while the player has `medkit`.
+  - Medkit pickups use the owner's `VC_FirstAid` model scaled to 16 cm. The live kit is the prefab `VC_MedkitLive`.
+- **Builder:** menu "Run Milestone 25 Search Setup" (run after milestone 24; **re-run it after any Act 2 rebuild**, because that rebuilds the dresser and cupboard).
+  - Every unlocked, empty dresser or cupboard part gets loot: the inside is found along the furniture's depth axis. Drawers place loot on the drawer bottom and it rides with the drawer; doors place it on the shelf behind.
+  - The kitchen cupboard's centre-left door is forced to hold a medkit.
+  - Result this build: drawer 2 medkit, cupboard CL medkit, OL battery, CR pebbles, dresser left door ammo (the others rolled empty).
+  - Basement boxes are placed where the spot is free, hinged against the nearest wall: box 2 (pebbles) and box 3 (empty). Box 1's spot was blocked.
+- **Checked in Play Mode:**
+  - The box 2 lid opened by `OpenFully` toward the player, with the ring revealed inside (screenshot; first try hinged the wrong side, fixed).
+  - The med pouch was hidden with 0 medkits. With 1 medkit and health 40, a draw from the pouch put the kit in the hand (MED 1 to 0). The trigger healed to 80.1 over 2 s, then the kit was gone, nothing was refunded, and the pouch hid again.
+  - No errors.
+- **Not tested:**
+  - Lifting lids and opening drawers with real hands.
+  - Reaching behind the hip in the headset.
+- **Next milestone:** 26, demodog AI.
+
+### Creel House upper floor and memory photo 4 (Session 28)
+- **Owner's photo:** `Assets/sprites/Girl_and_mother_looking_at_6fea0060.png` (generated in Google Flow from our prompt). It shows the daughter with her doll, the mother watching the door, and the son's silhouette in the doorway. It is imported at a maximum of 1024 px.
+- **Interior build (`VecnaCurseCreelInteriorBuilder`, Milestone 10 menu):**
+  - Six upper-floor spaces at `U` = 3.4 m: landing, daughter's room, master bedroom, corridor, bathroom and store room.
+  - The upper floor sits 0.2 m above the ground ceiling, so the 0.1 m floor tiles and ceiling tiles never overlap.
+  - Openings are now per floor (`UpperOpenings`), and `InAnyRoom` checks the floor height.
+  - A stair hole (x -3..-1, z 0..6) removes the foyer ceiling tiles and the upper floor tiles there. Upper floors get collision per 2 m tile, skipping the hole.
+  - The two vine masses and the `StairsBlocker` on the foyer stairs were removed; one vine mass moved to the foyer's front corner.
+  - New `BuildUpperStairs`:
+    - a 42 degree walkable ramp through the kit stairs;
+    - two extra steps and a landing slab;
+    - a stair handrail and a side collider;
+    - a railing, collider and beam along the hole's open edge;
+    - filler strips over the 0.2 m wall gap;
+    - a bulb with a light.
+  - Kit furniture, light pools and moonlight under the windows were added upstairs.
+- **New menu "Run Upper Floor Setup" (`VecnaCurseUpperFloorBuilder`, root `VC_UpperFloor`; run it after the interior, Act 2 and milestone 25 builds):**
+  - **Daughter's room:**
+    - Memory photo 4 lies on the bed.
+      - Memory: "Autumn, 1959..."
+      - Back: "He was standing there again last night. He wasn't blinking. - M."
+    - A primitive doll sits on the pillow.
+    - A wooden toy chest (`VecnaCurseLoot.SearchBox` with new material, size, force and sound parameters) holds tape 3. Its ring stays hidden until the lid opens.
+    - `VCMusicBox` stands on the nightstand: an original synthesised lullaby, a lid that lifts and a turning dancer. It starts when the player's head reaches the upper floor or when the basement door refuses to open. It winds down (pitch and volume, 4 s) when memory 4 is seen.
+  - **Master bedroom:**
+    - A second dresser (`VC_UpperDresser`) with seven openables and seeded loot (drawer 2 forced ammo).
+    - A wardrobe.
+  - **Bathroom:**
+    - Primitive clawfoot tub, pedestal sink and high-tank toilet.
+    - A medicine cabinet with a mirror door, holding a forced medkit.
+    - `VCLightScare`: on first entry the bulb stutters and goes out, a shadow head and shoulders with red eyes shows in the mirror, and there is a whisper. After 1.1 s the light returns and keeps a faint flicker.
+  - **Store room:** two search boxes (box 2 forced battery) and pebbles on the shelf.
+  - **Landing:** a flare box on the side table.
+  - `VCFloorCreak`: six loose boards with synthesised creaks and `VCNoise` 4.
+- **Story gate:**
+  - `VCLockedDoor` has new `requireItem`, `requireNote` and `requireObjective` fields and a static `Held` event. The basement door now needs `memory.4` as well as the key; the key is not used up while the door holds.
+  - The door's note says a music box starts playing upstairs, which also triggers `VCMusicBox`.
+  - `VCMemoryPhoto` has new `ifItem` and `objectiveWithItem` fields: photo 4 points back to the basement door only if the key is already held.
+  - The hints builder has a photo 4 entry (three hints and a beacon). Re-run it after this setup.
+  - The upstairs photo keeps number 4 although it comes before the basement photo (3). The curse still starts on memory 3.
+- **Rebuild order:** interior (Milestone 10), Act 2, milestone 25, Upper Floor, hints.
+  - The upper floor builder hides the kit flashlight prop again after an interior rebuild.
+  - The Upside Down return portal is relinked by `FinishBuild`; this was checked.
+  - The milestone 25 loot cleanup now touches only the Act 2 dresser and cupboard.
+- **Checked in Play Mode** (the test drove the CharacterController from an editor update):
+  - Climbing from the foot of the stairs reached y 3.40, the upper floor.
+  - Walking at the hole stopped at x 399.17 against the rail.
+  - The music box started upstairs.
+  - With the key and no photo, the door stayed shut, the key was kept and the objective changed.
+  - After photo 4, the objective was "Unlock the basement door..." and the door then unlocked.
+  - The music box stopped after photo 4.
+  - The bathroom blackout showed the mirror figure (screenshot).
+  - No game errors. The only errors were Unity "PlayerLoop called recursively" messages caused by the test's editor-update movement.
+- **Not tested:**
+  - Climbing the stairs in the headset.
+  - Opening the upstairs furniture by hand.
+  - How the scares feel.
+  - The Quest frame rate upstairs.
+
+### Milestone 26: demodog AI (Session 28, first pass)
+- **AI (`AI/VCDemodog.cs`):**
+  - NavMesh states: Dormant, Prowl, Investigate (heard `VCNoise`), Chase, Circle, Lunge (leap and bite, 12 damage), Recover, Stunned and Dead.
+  - Packs hold at most 2 attack tokens; the other dogs circle at spread-out slots.
+  - The flashlight beam on a dog's head stuns it for 1.5 s, drives it back and costs 3 battery, then it is immune for 3.5 s.
+  - Dogs stay out of burning flares and circle outside them.
+  - `wakeItem` keeps a dog dormant and hidden until the player holds the item nearby.
+  - A killed dog saves `killed.id`. When the player dies, living dogs reset to home.
+- **Animation (`AI/VCDemodogBody.cs`):** procedural bones on the owner's rig. Diagonal trot, bob, spine and tail sway, head tracking, the petal jaw opening with Mouth, a leap stretch, a flinch and a death roll.
+- **Builder:** menu "Run Milestone 26 Demodog Setup".
+  - Builds the `VC_DemodogLive` prefab (60 health) and synthesised growl, screech, bite, yelp and death sounds.
+  - Bakes `VC_NavMesh_Creel` from the collision. The default agent type is now radius 0.35 m and height 1.2 m. The basement door is left out of the bake.
+  - Places the basement ambush by the vines; it wakes after photo 3 and sets an objective. The hints builder has a "Fight off the demodog" entry. Re-run both after any interior rebuild.
+- **Checked in Play Mode:**
+  - The NavMesh connects the basement, foyer and upper floor.
+  - The ambush woke after memory 3; the dog chased and bit (100 to 88).
+  - Pack: 2 token holders and 1 circling.
+  - The noise lure switched a dog to Investigate.
+  - The flashlight check is true when aimed at the head. The first test gave false and was not explained; it worked when repeated on another dog.
+  - Stun drained 3 charge. A hit of 70 killed a dog and disabled its agent.
+- **Second pass (checked in Play Mode):**
+  - **Flare:** with a fire zone (radius 3) on the player, the woken dog circled at 3.28 m and did no damage.
+  - **Respawn reset:** after a player death, the dog was back at home, dormant and hidden. It woke again once the player returned.
+  - **Fixed:** after a re-wake, killing the dog did not restore the objective, because the saved "earlier" objective was its own fight objective. It now keeps the original, and the kill restored "Something is ticking...".
+  - **Fixed:** the death roll sank the body into the floor. The model now lifts 0.24 m while rolling; the body bottom measured -3.95 on the -3.94 floor (screenshot).
+- **Still open:**
+  - Gait leg directions (screenshots look plausible).
+  - The headset.
+  - Outdoor NavMesh for Act 3.
+
+## Session 29: headset bug fixes (Milestones 19 to 26)
+
+Bugs reported from the first Quest test, and what changed:
+
+- **Held items floated ahead of the hand** (revolver, bat, torch, flare, Walkman). Cause: both near-far interactors attached items at the controller origin, which is about 11 cm ahead of and 5 cm above the hand model's palm. New menu item "Apply VR Grip Fix" (`Editor/VecnaCurseVRFixes.cs`) adds a `VC_GripPoint` under each near-far interactor at the hand's palm bone and points the InteractionAttachController's "Transform To Follow" at it. Every grab now lands in the palm, so the per-item Attach transforms are unchanged. Re-run the menu item if the rig is rebuilt.
+- **Yellow glow in front of the revolver muzzle**. `FlashSide`, a child of the muzzle-flash quad, was never hidden because only the parent Renderer was disabled. VCRevolver now toggles the flash GameObject. Owned weapons (revolver, bat, Walkman, slingshot) also hide their pickup marker on load.
+- **Walkman buttons and LED floating beside it**. The model's Buttons, Slider and Window parts are modelled for a Walkman lying flat. They are now hidden, because the body texture already shows them. The LED is moved onto the front face, top right.
+- **Upper stairs gap**. The kit "Stairs" module stopped at a 1.6 m half landing, leaving a void up to the 3.4 m landing. It is replaced by a full built flight of 17 steps of 0.2 m, with nosings and a closed stringer. The ramp collider is raised 0.1 m so it runs through the step middles.
+- **Demodog after photo 3**. In the editor, grabbing the real VC_MemoryPhoto3 through the interaction manager woke the ambush after 2.5 s and started a chase. The headset failure could not be reproduced. A likely cause on device is the dog spawning off the NavMesh. The dog now snaps to the nearest NavMesh point within 3 m when it wakes. It also moves in a straight line, with gait speed measured from real movement, if no NavMesh is found. It logs `Demodog ... woke at ... (on NavMesh: ...)` so a device log (`adb logcat -s Unity`) shows the cause if it happens again.
+- The memory panel header now reads "/ 4".
+
+Reloading (asked in the test): the flashlight swaps in a battery from the inventory by itself when the charge runs out (`VCFlashlight`, `UseItem("battery")`). The revolver is reloaded by hand: press B or Y while holding it to swing the loading gate open, take a round from the ammo pouch on the belly (left), and push it into the gate.
+
+Tested in editor Play Mode:
+- Revolver, bat and flashlight held through the interaction manager sit in the palm (screenshots).
+- Muzzle quads are hidden.
+- The Walkman shows no floating parts.
+- Raycasts down the new flight rise evenly from 0 to 3.40 m.
+- The real photo 3 grab woke the dog.
+
+Not tested:
+- Flare and slingshot in the hand.
+- Any of this on the headset.
+
+## Session 29: Walkman mixtape
+
+Tape 1 is now a mixtape of the owner's two songs: `Assets/Audio/15 - Limahl - Never Ending Story (1).mp3` and `Assets/Audio/Kate Bush - Running Up That Hill - Official Music Video.mp3`. Both are streamed. Press play and they alternate: Never Ending Story first, then Running Up That Hill, then back again. Each song starts 10 s in, because both files open with silence. VCWalkman has new `mixtape`, `mixtapeNames` and `mixtapeStart` fields. When the current song ends, Update starts the next one. Stop and play restarts the current song from 10 s. Volume stays at 0.5. Tapes 2 and 3 (the synth songs) are unchanged. The Walkman builder (Milestone 24 Walkman Setup) was re-run.
+
+Tested in editor Play Mode:
+- Play starts Never Ending Story at 10.0 s, volume 0.5.
+- At the end of a song, the other song starts from 10 s, in both directions.
+- One test gave a false failure. The first version also waited for `Application.isFocused`, which is false in a background editor. That check was removed.
+
+Licensing: both songs are commercial recordings. They are fine for private testing, but need a licence before any public release.
+
+## Session 29: watch inventory page
+
+The owner chose: weapons stay on the body, and the watch gets an inventory page. It is display only.
+
+- **Tap the watch** with the right index finger to swap the hologram between the status page and a 4 x 3 inventory grid. Tap again to go back. A tap now counts once per touch: the finger has to leave the watch before the next tap, because holding the finger on the watch used to repeat every 0.8 s.
+- **Cells:**
+  - **Bat:** owned or "--".
+  - **Revolver:** loaded rounds out of 7.
+  - **Slingshot:** owned or "--".
+  - **Flashlight:** charge %.
+  - **Ammo, battery, flare, medkit, pebble:** count, shown as xN.
+  - **Tapes:** number owned.
+  - **Keys:** every key.* item.
+  - **Photos:** memory photos out of 4.
+  - Cells the player has none of are dimmed to 30%.
+- **Case file:** tapping no longer opens it. Press X with the watch raised (this already worked before). The status page hint now reads "TAP WATCH: ITEMS   X: CASE FILE", and the watch tutorial note says the same.
+- **Icons** are rendered from each item's own model by the new menu item **Run Watch Inventory Setup** (`Editor/VecnaCurseWatchInventoryBuilder.cs`). They are 256 px sprites in `Assets/VecnaCurse/Textures/Icons/`. Run this menu item again after any "Run Milestone 16 Wrist Panel Setup", because that rebuild removes the page.
+- **Changed code:** `UI/VCWristPanel.cs` (inventory page, refresh, tap), `UI/VCBriefing.cs` (no longer opens the case file on a tap), `UI/VCWatchTutorial.cs` (note text).
+- **Medkit texture fix (pre-existing bug):** the first-aid model's "BaseColor" texture is a normal map, so the medkit always looked purple and blue. The material now uses it as a normal map on an olive-green base, capped at 1024 px (it was a 4096 px, 18 MB file).
+
+Tested in editor Play Mode:
+- With items added, the grid shows the correct counts and dims unowned cells (screenshot).
+- A real finger-to-watch tap opens the page. Holding the finger there does not repeat the tap. A second touch returns to the status page, with the objective and brand line shown again.
+
+Not tested: on the headset (the size and readability of the icons at wrist distance).
+
+## Session 29: let-go items return to the body at once
+
+Headset bug: the flashlight, once let go, stayed in the air for good. The owner also asked for every weapon and tool to go straight back to its body slot.
+
+- New `Player/VCReturnToSlot.cs`. On release, the item flies to its slot in 0.15 s and then snaps in, with a light haptic pulse. It runs in Update on unscaled time. Grabbing the item during the flight cancels the return.
+- Used by the flashlight (right hip), revolver (chest holster), nail bat (back), Walkman (belt) and slingshot (left hip). The old timed coroutines, a 1.2 s wait for the flashlight and 0.6 s for the others, are removed, along with the flashlight's and bat's `returnDelay` fields.
+- Likely cause of the headset bug: the flashlight returned only while `VCPlayerState.HasFlashlight` was set. If the saved state was reloaded after the pickup (death or respawn), the flag was false and the return never ran. A released flashlight now always returns, and sets the flag if it is missing. This cause is inferred, not reproduced on the headset.
+- Not changed: flares (thrown, so they must fall), medkits (used up), memory photos (return to their table) and inventory pickups.
+
+Tested in editor Play Mode:
+- The flashlight, released with the found-flag forced to false, was back in the hip holster 0.5 s later.
+- The revolver, bat, Walkman and slingshot, released 0.7 m in front of the player, were all in their slots 0.5 s later.
+- No errors.
+
+Not tested on the headset.
+
+## Session 29: Walkman controls, demodog feet, slot watchdog (second headset test)
+
+- **Walkman.** One trigger press plays or stops. Two quick presses (within 0.35 s) skip to the next song, and to the next tape on tapes 2 and 3. Every new play after a stop starts the other mixtape song from last time. A single press now waits 0.35 s to rule out a double press. Code: `VCWalkman.TriggerPressed`, `NextSong`, `mixStarted`.
+- **Demodog walking in the air.** `VCDemodogBody` now places the model on the real floor under the dog, found by a raycast that ignores the dog's own colliders, instead of on the NavMesh surface. It also lowers the body with the stride (up to 4.5 cm at a run), because swung legs do not reach as far down. In the leap the floor snap fades out.
+- **Bat and torch still floating on the headset.** The cause was not found in the editor, where both return. `VCReturnToSlot` now has a watchdog. Each item registers its slot at startup (`SetHome`). Once the item has been held, if it is let go and has been out of its slot for 0.25 s, for any reason, it is sent back. The watchdog logs `[VecnaCurse] <item> was left out of its slot (parent ...)` so a device log (`adb logcat -s Unity`) shows what moved it. The flashlight now starts its return before it updates the player state, so an error in a state listener cannot block the return.
+
+Tested in editor Play Mode:
+- Walkman: a single press played Never Ending Story. A double press switched to Running Up That Hill from 10 s. A single press stopped it. The next single press played Never Ending Story, the other song.
+- Watchdog: the bat was knocked out of its back slot by script and was back in the slot 1 s later. The unfound flashlight stayed on its table.
+- Demodog feet sat at floor level while running in the basement (before the final small stride tweak). They were 0.14 m up during the lunge, which is a jump.
+
+Not tested on the headset.
+
+## Session 29: upper floor picture frames
+
+Owner report: a picture frame on the upper floor overlapped a doorway. Two upper-floor frames sat over openings:
+- The upper hall frame on the wall at z 8 was at x 0.6, over the door to the corridor at x 0. It moved to x 1.9.
+- The daughter's room frame on the front wall was at x -6, over the window. It moved to x -4.1.
+
+Both changes are in `VecnaCurseCreelInteriorBuilder.cs`. Rebuilt in order: Interior, Act 2, M25, Upper Floor, M26 Demodog, Hints. No errors. The grip points, Walkman mixtape and watch inventory page were checked afterwards and are still in place. A screenshot shows the hall frame clear of the corridor door.
+
+## Session 29: doll model in the daughter's room
+
+The primitive doll on the daughter's bed is replaced with the owner's model `Assets/Resources/squid-game-giant-doll/source/Enim Girl.fbx` and its texture `Mei_TEX3.png`.
+
+How `VecnaCurseUpperFloorBuilder.ModelDoll` builds it:
+- It drops the Mixamo T-pose arms to the sides.
+- It bakes the two skinned meshes into static meshes in `Assets/VecnaCurse/Models/Chapter1/Doll/`, so the Quest does no skinning for this prop.
+- It scales the doll to 0.32 m tall and stands it on the pillow, facing the room.
+- If the model is missing, the old primitive doll is built instead.
+
+Rebuilt: Upper Floor, then Hints. A screenshot shows the doll standing on the pillow.
+
+Notes:
+- The model sits under `Assets/Resources`, so it is always included in the build. Moving it out of Resources would make no difference here.
+- The model is a well-known character from another Netflix series. It is fine for private testing. A public release needs the right to use it, the same IP point as the game's title.
+
+## Session 29: still loot in storage, automatic reloading
+
+- **Bobbing loot in furniture.** `VCPickup` no longer bobs or turns when it sits under a VCOpenable, when it is named `Loot_*`, or when a solid surface such as a lid or shelf is within 0.8 m above it. Loot in cupboards, dressers and boxes now lies still instead of moving into the shelf. Pickups in the open still bob.
+- **Revolver.** When the last round is fired, or the trigger is pulled on an empty cylinder, it reloads itself from carried ammo, up to 7 rounds, with the load sound and a haptic pulse. With no ammo left, a dry fire shows "No Ammo Left". Manual loading through the gate still works.
+- **Flashlight.** When the charge runs out while the light is on, or it is switched on while flat, it swaps in a carried battery by itself. With none left, it shows "No Batteries Left". The A/X manual swap still works.
+- **Slingshot.** A full pull with no pebbles shows "No Pebbles Left". Pebbles were already used straight from the inventory.
+
+Tested in editor Play Mode:
+- The revolver started with 4 loaded and 5 carried. After 4 shots it auto-loaded 5. After 5 more it was empty, and a dry fire showed "No Ammo Left".
+- The flashlight, flat with 1 battery, swapped in the battery and lit when switched on. Flat with no batteries, it stayed dark and showed "No Batteries Left".
+- Tape 3 in the toy chest no longer bobs.
+- The slingshot message was not tested.
+
+## Session 29: six-round revolver, 36-round ammo boxes
+
+The owner set the ammo rules:
+- **Revolver:** `VCRevolver.Chambers` is now 6, so the revolver fires 6 rounds per load and auto-reloads up to 6.
+- **Ammo boxes:** each box holds 36 rounds. `VecnaCurseRevolverBuilder.AmmoBox` was updated, and the five ammo pickups already in the scene (VC_AmmoBox1, VC_AmmoBox2 and three loot drawers/doors) were patched directly.
+- **Watch:** the inventory cell reads loaded/6.
+- **First-grab note:** now says six rounds per load and explains the automatic reload.
+
+Tested in editor Play Mode: the revolver started with 4 loaded. Picking up an ammo box gave 36 rounds. After 4 shots the revolver held 6, with 30 rounds left.
+
+The Nagant model still shows 7 chambers. Only its turn per shot uses 6.
+
 ## Audit findings
 
 ### Tooling
