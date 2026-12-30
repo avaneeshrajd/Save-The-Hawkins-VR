@@ -223,14 +223,14 @@ public static class VecnaCurseActsBuilder
 
     // ================= Helpers =================
 
-    static Transform Fresh(string name)
+    internal static Transform Fresh(string name)
     {
         GameObject old = GameObject.Find(name);
         if (old != null) Object.DestroyImmediate(old);
         return new GameObject(name).transform;
     }
 
-    static void Save(UnityEngine.SceneManagement.Scene scene, string log)
+    internal static void Save(UnityEngine.SceneManagement.Scene scene, string log)
     {
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -238,7 +238,7 @@ public static class VecnaCurseActsBuilder
         Debug.Log("[VecnaCurse] " + log);
     }
 
-    static Vector3 Ground(Vector3 p, float castFrom)
+    internal static Vector3 Ground(Vector3 p, float castFrom)
     {
         return Physics.Raycast(new Vector3(p.x, p.y + castFrom, p.z), Vector3.down, out RaycastHit hit, castFrom + 4f, ~0, QueryTriggerInteraction.Ignore)
             ? hit.point : p;
@@ -264,7 +264,7 @@ public static class VecnaCurseActsBuilder
         return g + Vector3.up * 0.6f;
     }
 
-    static void Pickup(Transform root, string name, string id, string item, Vector3 at, GameObject model, float scale, string note, string tag)
+    internal static void Pickup(Transform root, string name, string id, string item, Vector3 at, GameObject model, float scale, string note, string tag)
     {
         var pick = new GameObject(name, typeof(Rigidbody), typeof(BoxCollider)).transform;
         pick.SetParent(root, false);
@@ -311,7 +311,7 @@ public static class VecnaCurseActsBuilder
     }
 
     /// <summary>Adds (or replaces) checkpoint ring N by copying ring 1, then re-orders the chapter's ring list.</summary>
-    static void AddRing(int number, Vector3 at, float castFrom, string objective)
+    internal static void AddRing(int number, Vector3 at, float castFrom, string objective)
     {
         Transform parent = GameObject.Find("VC_Checkpoints").transform;
         Transform old = parent.Find("Checkpoint" + number);
@@ -414,7 +414,7 @@ public static class VecnaCurseActsBuilder
     // ================= Sounds =================
 
     /// <summary>Radio static: band-limited noise with crackle; loops cleanly enough at its length.</summary>
-    static float[] Static(float seconds, int seed, float level)
+    internal static float[] Static(float seconds, int seed, float level)
     {
         var rnd = new System.Random(seed);
         int n = (int)(AB.Rate * seconds);
@@ -476,7 +476,7 @@ public static class VecnaCurseActsBuilder
         return d;
     }
 
-    static float[] Rumble()
+    internal static float[] Rumble()
     {
         var rnd = new System.Random(85);
         int n = (int)(AB.Rate * 2.4f);
@@ -492,7 +492,7 @@ public static class VecnaCurseActsBuilder
         return d;
     }
 
-    static float[] Buzz()
+    internal static float[] Buzz()
     {
         int n = (int)(AB.Rate * 0.7f);
         var d = new float[n];

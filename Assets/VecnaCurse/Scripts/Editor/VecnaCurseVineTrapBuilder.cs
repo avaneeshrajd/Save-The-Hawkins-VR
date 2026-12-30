@@ -75,7 +75,7 @@ public static class VecnaCurseVineTrapBuilder
                 seg.SetParent(parent, false);
                 seg.localPosition = s == 0 ? Vector3.zero : new Vector3(0f, len, 0f);
                 seg.localRotation = Quaternion.Euler(14f, 25f, 0f); // curl in and round
-                Prim(seg, PrimitiveType.Capsule, "Mesh", new Vector3(0f, len * 0.5f, 0f), new Vector3(thick, len * 0.5f, thick), flesh);
+                Prim(seg, PrimitiveType.Cylinder, "Mesh", new Vector3(0f, len * 0.5f, 0f), new Vector3(thick, len * 0.5f, thick), flesh);
                 parent = seg;
                 thick *= 0.82f;
                 len *= 0.92f;

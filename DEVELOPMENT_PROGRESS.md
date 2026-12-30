@@ -2429,6 +2429,57 @@ The owner asked for Milestones 27 to 32 in one go. Each is built by its own menu
 ### Build order note
 Run after any Upside Down rebuild: M27 (NavMesh), then M28. Run after the revolver or Walkman builder: M32. Run after a full Creel rebuild: M31 (and M28 for the basement trap).
 
+## Session 30: Milestones 33 to 35, Chapter 1 complete
+
+Builder: `Editor/VecnaCurseFinaleBuilder.cs`. New runtime scripts: `Core/VCTarget.cs`, `Core/VCPortalGate.cs`, `Core/VCFinale.cs`, `Core/VCChapterEnd.cs`.
+
+### Milestone 33: Act 4, Upside Down (menu "Run Milestone 33 Act 4 Setup")
+- **Anchors:** three pulsing flesh-heart anchors on the street, at z -612, -650 and -686 (`VCTarget`, 60 health, heartbeat sound, red light). They break on bat, gun, pebble or Push damage and give `anchor` plus `destroyed.ud_anchorN`. The first hit shows a note.
+- **Demodog pairs:** each destroyed anchor wakes a pair of demodogs further down the street (wakeItem `destroyed.ud_anchorN`, range 45 m).
+- **Rift gate:** the rift to the Mindscape (portal, gate and glow) stays hidden until all 3 anchors are destroyed (`VCPortalGate`). It then opens with a sound, a note and an objective.
+- **Supplies:** one battery, one flare and one medkit, so supplies stay scarce.
+- **Rings:** 10 at the arrival, 11 mid-street, 12 by the rift.
+
+### Milestone 34: Act 5, Mindscape and chapter end (menu "Run Milestone 34 Act 5 Setup")
+- **Clocks:** four of Vecna's clocks on posts round the arena (`VCTarget`, 40 health, ticking, item `clock`), with three vine traps between them.
+- **Finale** (`VCFinale`): after the 4th clock, Vecna (owner's model, 1.25× scale, red light) rises at the boss spawn. He lifts the player 1.4 m with walking and gravity off, and deals 2.5 damage a second. The curse is held at 85–95, so the normal levitation does not also start.
+- **Escape:** playing the Walkman for 3 s breaks the hold. The player drops, Vecna is thrown back and fades, the item `vecna.broken` is given and the exit rift opens. A respawn resets the hold.
+- **Rings:** 13 at the Mindscape arrival and 14 just past the exit (back in the Upside Down by the rift).
+- **Ending** (`VCChapterEnd`): reaching ring 14 marks the chapter complete (Chapter 2 unlocked, save cleared, as before). A 9 s ending card and a sting play, then a fade, then the Home scene.
+
+### Milestone 35: tuning, audit and playthrough check (menu "Run Milestone 35 Chapter 1 Audit")
+- **Audit checks:**
+  - All 14 rings exist, in order, with objectives and a floor under each.
+  - The key objects and NavMeshes exist.
+  - Every demodog wake item is one the game can give.
+  - Loot and render cost per area. LOD levels below the first are now skipped.
+- **Fixes from the audit:**
+  - Vine-trap segments were Unity capsules, about 96k triangles across the traps. They are now cylinders. The Upside Down dropped from 475k (some LODs were double-counted) to 330k.
+  - The Upside Down had no supplies; the Act 4 supplies above were added.
+- **Final audit:** no problems.
+
+| Area | Draw cost | Loot |
+|---|---|---|
+| Hawkins street | 232k tris, 2 lights | ammo 36, battery 4, tape parts 3 |
+| Creel House | 206k tris, 5 lights | ammo 144, battery 6, flare 6, medkit 3, pebble 35, keys 2, tapes 2 |
+| Upside Down | 330k tris, 3 lights | battery 1, flare 1, medkit 1 |
+| Mindscape | 52k tris, 5 lights | none |
+
+No area has shadow-casting point or spot lights.
+- **Playthrough check (editor Play Mode, automated):**
+  - Starting from saved ring 9, rings 10 to 14 triggered by moving onto them.
+  - The rift was shut until the 3rd anchor, then opened with its objective.
+  - The pairs woke near their anchors.
+  - The finale lifted the player to 1.37 m with health dropping. The Walkman broke the hold, and the exit opened.
+  - Ring 14 showed the end card, unlocked chapter 2, cleared the save and loaded Home.
+  - No errors.
+  - Acts 1 to 3 were checked earlier this session.
+- **Tuning note for the owner:** the owner chose 36 rounds per ammo box. With 5 boxes, that is 180 rounds, so ammo is not scarce, against the design's "last resort". Removing boxes 2 to 4, or lowering the count per box, would restore the tension. Not changed without the owner's say.
+- **Not done:** a real 35-minute play on the headset and Quest frame-rate profiling. Both need the device.
+
+### Chapter 1 builder order (full rebuild)
+Interior (M10), Act 2 search, M25, Upper Floor, M26 demodogs, hints, M27, M28, M29, M30, M31, M32, M33, M34, then the M35 audit.
+
 ## Audit findings
 
 ### Tooling
