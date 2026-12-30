@@ -55,7 +55,10 @@ public static class VecnaCurseDemodogBuilder
 
     // ---------- NavMesh ----------
 
-    static NavMeshSurface BakeCreel()
+    static NavMeshSurface BakeCreel() => Bake("VC_NavMesh_Creel", new Vector3(408f, 1.2f, 9f), new Vector3(42f, 13f, 22f));
+
+    /// <summary>Bakes a NavMesh over the colliders inside a volume and saves it as VecnaCurse/NavMesh/name.asset.</summary>
+    internal static NavMeshSurface Bake(string name, Vector3 center, Vector3 size)
     {
         // The default agent type is sized for the demodog (narrow stairwells are 1.2 m wide).
         var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/NavMeshAreas.asset")[0]);
@@ -66,11 +69,11 @@ public static class VecnaCurseDemodogBuilder
         agent0.FindPropertyRelative("agentSlope").floatValue = 45f;
         settings.ApplyModifiedPropertiesWithoutUndo();
 
-        var go = new GameObject("VC_NavMesh_Creel");
+        var go = new GameObject(name);
         var surface = go.AddComponent<NavMeshSurface>();
         surface.collectObjects = CollectObjects.Volume;
-        surface.center = new Vector3(408f, 1.2f, 9f);
-        surface.size = new Vector3(42f, 13f, 22f);
+        surface.center = center;
+        surface.size = size;
         surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
         surface.layerMask = ~0;
 
@@ -80,7 +83,7 @@ public static class VecnaCurseDemodogBuilder
         foreach (Collider c in Object.FindObjectsByType<Collider>(FindObjectsSortMode.None))
         {
             if (!c.enabled) continue;
-            bool skip = c.isTrigger || (origin != null && c.transform.IsChildOf(origin.transform)) || c.GetComponentInParent<VCDemodog>() != null
+            bool skip = c.isTrigger || (origin != null && c.transform.IsChildOf(origin.transform)) || c.GetComponentInParent<VCDemodog>() != null || c.GetComponentInParent<VCDemogorgon>() != null
                 || c.GetComponentInParent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>() != null
                 || c.GetComponentInParent<VCLockedDoor>() != null; // opens during play
             if (skip) { c.enabled = false; off.Add(c); }
@@ -89,7 +92,7 @@ public static class VecnaCurseDemodogBuilder
         foreach (Collider c in off) c.enabled = true;
 
         if (!AssetDatabase.IsValidFolder(NavFolder)) AssetDatabase.CreateFolder("Assets/VecnaCurse", "NavMesh");
-        string path = NavFolder + "/VC_NavMesh_Creel.asset";
+        string path = NavFolder + "/" + name + ".asset";
         AssetDatabase.DeleteAsset(path);
         if (surface.navMeshData != null)
         {
@@ -167,7 +170,7 @@ public static class VecnaCurseDemodogBuilder
     // ---------- Sounds ----------
 
     /// <summary>A wet, rattling growl: low noise through a resonance, pulsed.</summary>
-    static float[] Growl()
+    internal static float[] Growl()
     {
         var rnd = new System.Random(70);
         int n = (int)(AB.Rate * 1.4f);
@@ -190,7 +193,7 @@ public static class VecnaCurseDemodogBuilder
     }
 
     /// <summary>A screech: noisy, falling chirp with harsh harmonics.</summary>
-    static float[] Screech(int seed, float length, float from, float to)
+    internal static float[] Screech(int seed, float length, float from, float to)
     {
         var rnd = new System.Random(seed);
         int n = (int)(AB.Rate * length);

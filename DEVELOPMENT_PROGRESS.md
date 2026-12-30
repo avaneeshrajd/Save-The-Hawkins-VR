@@ -2358,6 +2358,77 @@ Tested in editor Play Mode: the revolver started with 4 loaded. Picking up an am
 
 The Nagant model still shows 7 chambers. Only its turn per shot uses 6.
 
+## Session 30 (2026-12-30): Milestones 27 to 32
+
+The owner asked for Milestones 27 to 32 in one go. Each is built by its own menu item, safe to run again, and was tested in editor Play Mode. None has been tested on the headset.
+
+### Milestone 27: Demogorgon AI
+- **Code:** `AI/VCDemogorgon.cs`. Builder: `Editor/VecnaCurseDemogorgonBuilder.cs`, menu "Run Milestone 27 Demogorgon Setup".
+- **Senses:** it hunts by sound. It hears VCNoise events at up to loudness × 4 m: gunshot 30, flare 12, push 8, creak 4. It also hears the player's footsteps, which get louder with walking speed. Standing still, or crouching with the head under 1.15 m, makes no noise. Brushing past it within 2.5 m (1.2 m crouched) gives the player away.
+- **States:** patrol, investigate, hunt, search (then back to patrol), attack (a swing for 34 damage), flee from fire, and stagger after a hit of 30 or more. It has 400 health and is saved as `killed.ud_street`. It resets on respawn.
+- **Fire:** it flees a flare that is near it, or one that lies between it and its target.
+- **Animation:** a controller built from the model's own clips (IdleHunt, Run, RunHunt, Search, Swing, Hit, Destroy).
+- **NavMesh:** a new bake over the Upside Down street, `VC_NavMesh_UpsideDown`. `VecnaCurseDemodogBuilder.Bake()` is now reusable, and the bake skips Demogorgons.
+- **Placement:** one Demogorgon patrols 5 points on the Upside Down street.
+- **Tested:**
+  - It patrolled.
+  - A gunshot noise 40 m away started a hunt.
+  - It reached the player and hit them (100 to 66).
+  - A fire 1 m away made it flee to 13 m.
+  - A 50 hit staggered it, and 400 killed it.
+- `VCDamageable.Restore()` was added.
+
+### Milestone 28: vine traps
+- **Code:** `Core/VCVineTrap.cs`. Builder: `Editor/VecnaCurseVineTrapBuilder.cs`, menu "Run Milestone 28 Vine Trap Setup". Prefab: `VC_VineTrap`.
+- **Look:** a flesh patch with 6 vines of 4 segments each that rise and writhe.
+- **Grab:** stepping on it holds the player within 0.25 m (the rig is pulled back) and deals 4 damage a second.
+- **Escape:** hit the vines for 45 damage (bat, revolver or pebbles), or burn them with a flare. The trap re-arms after 25 s and lets go on respawn. The first grab shows a how-to note.
+- **Placement:** 5 traps on the Upside Down street and 1 in the Creel basement vine corner.
+- **Tested:**
+  - It grabbed the player.
+  - Pushed 2 m away, the player was pulled back to 0.25 m. Health went from 100 to 96.
+  - It held on after 30 damage and let go after 50.
+  - A flare freed the player at once.
+
+### Milestone 29: telekinesis Push
+- **Code:** `Player/VCTelekinesis.cs` on the XR Origin. Builder: `Editor/VecnaCurseTelekinesisBuilder.cs`, menu "Run Milestone 29 Telekinesis Setup".
+- **Unlock:** the chapter is now set to its designed 14 checkpoints. Push unlocks at 60%, which is ring 9 (the end of Act 3). An unlock note explains it.
+- **Use:** with an empty hand, hold the trigger and thrust forward faster than 1.3 m/s. It costs 34 energy (PSI), which refills at 7 a second after 1.5 s of rest.
+- **Effects:** in a 7 m, 38° cone it hits demodogs for 14 and shoves them about 2 m along the NavMesh. It staggers a Demogorgon (35), tears vine traps apart, opens unlocked VCOpenables and throws loose rigidbodies.
+- **Feedback:** a red nosebleed flash, a blast sound, a shockwave quad and haptics.
+- **Tested:**
+  - It stayed locked at ring 8 and unlocked at ring 9.
+  - One push hit an awake demodog (60 to 47) and moved it from 1.6 m to 3.7 m.
+  - Energy went 100, 66, then 80 after 3 s.
+
+### Milestone 30: Act 1 (menu "Run Milestone 30 Act 1 Setup", `Editor/VecnaCurseActsBuilder.cs`)
+- **Walkie** (`Core/VCWalkie.cs`): the friend's walkie sits on a crate on the lawn at (8.6, 25). Picking it up clips it onto the player. Three crackly lines play, the last one cut off mid-sentence.
+- **Static beacon:** the static then loops and gets louder near ring 3 (the Creel porch), and a little louder when facing it. It stops at ring 3.
+- **Look-back scare** (`Core/VCLookBackScare.cs`): between z 70 and 118, the first time the player looks back down the street, the street lights go out, the fog turns blood red and a rumble plays for 2.2 s. It happens once.
+- **Tested:** picking up the walkie hid it and gave the item. The look-back scare fired and turned the fog red. The static was playing.
+- **Not changed:** the Walkman and flashlight stay in the Creel House. The design had them at the friend's house; moving them is left to the owner.
+
+### Milestone 31: Act 2 (menu "Run Milestone 31 Act 2 Setup")
+- **Phone** (`Core/VCPhoneCall.cs`): a wall phone in the ground-floor hall at (400.8, 1.35, 10.3) rings once photo 3 is taken. Reach a hand to it to answer. The player hears breathing, then three lines in their own voice, then a dead tone, and the curse rises by 15.
+- **Fake ring** (`Core/VCFakeRing.cs`): a copy of the checkpoint ring in the upper hall. It turns red, screams, adds 25 curse, cuts the nearby lights and saves nothing.
+- **Rings:** ring 5 is in the foyer ("Get out of the Creel House.") and ring 6 is at z 112 on the path ("Walk back down to the street."). `AddRing` copies ring 1 and re-sorts the ring list.
+- **Tested:** the phone rang and was answered by hand, and the ringing stopped. The fake ring sprang (curse 0 to 25) and the save stayed at 3.
+
+### Milestone 32: Act 3 (menu "Run Milestone 32 Act 3 Setup")
+- **Tape pieces:** three pieces down the street (item `tapepart`) combine into `tape.4` through `Core/VCActDirector.cs`. Tape 4 is the Walkman's new synth song "THE GATE".
+- **Revolver:** the revolver and VC_AmmoBox1 moved onto a crate by the lights wall, as planned for Act 3. Re-running the revolver builder puts them back in the basement, so run this builder after it.
+- **Lights wall** (`Core/VCLightsWall.cs`): an A–Z board with a bulb over each letter at (-9.2, 100), facing the road. With tape 4 held and the player within 9 m, it spells "GATE UNDER CREEL", then "RUN", then flashes everything and gives `lights.spelled`.
+- **Storm pack:** two demodogs (`storm_pack_a`, `storm_pack_b`) on a new street NavMesh, `VC_NavMesh_Hawkins`. They wake on `lights.spelled`. When both are dead, the objective points back to the porch.
+- **Rings:** 7 is at z 44, 8 at the lights wall and 9 by the porch (ring 9 unlocks Push). After ring 9, the objective says to go down to the Creel basement's secret room (Act 4).
+- **Tested:**
+  - Three pieces gave tape 4 and the objective.
+  - The wall spelled the message and both dogs woke into Chase.
+  - Killing them changed the objective.
+  - The wall reads A to Z from the road (screenshot, after fixing it to face the road).
+
+### Build order note
+Run after any Upside Down rebuild: M27 (NavMesh), then M28. Run after the revolver or Walkman builder: M32. Run after a full Creel rebuild: M31 (and M28 for the basement trap).
+
 ## Audit findings
 
 ### Tooling

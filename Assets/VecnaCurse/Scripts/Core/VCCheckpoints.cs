@@ -22,6 +22,9 @@ public class VCCheckpoints : MonoBehaviour
     [SerializeField] private VCCheckpointRing[] rings = new VCCheckpointRing[0];
     [Tooltip("Rings the finished chapter will have. The chapter only completes at this count, so a scene with only some rings placed never unlocks the next chapter by mistake.")]
     [SerializeField] private int plannedRings = 10;
+
+    /// <summary>Checkpoints the whole chapter will have (Milestone 29 unlocks Push at 60% of these).</summary>
+    public int PlannedRings => plannedRings;
     [Tooltip("Objective shown after the last placed ring while the chapter still has rings to come.")]
     [SerializeField, TextArea] private string pendingObjective = "Go inside the Creel House.";
     [Tooltip("Where the player stands at the very start of the chapter (used for a death before the first ring).")]

@@ -186,7 +186,7 @@ public static class VecnaCurseWalkmanBuilder
     /// eighth-note bass, kick and noise snare (the snare comes in after the first four bars), and on the fast
     /// song a closed hi-hat. Ends exactly on the bar line so it loops cleanly.
     /// </summary>
-    static AudioClip Song(string name, float bpm, int bars, int seed, int[][] chords, int[] arp, bool driving)
+    internal static AudioClip Song(string name, float bpm, int bars, int seed, int[][] chords, int[] arp, bool driving)
     {
         return AB.Clip(name, () =>
         {

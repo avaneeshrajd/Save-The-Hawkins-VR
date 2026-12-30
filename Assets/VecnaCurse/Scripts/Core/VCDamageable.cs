@@ -19,6 +19,9 @@ public class VCDamageable : MonoBehaviour
 
     void Awake() => Health = maxHealth;
 
+    /// <summary>Back to full health and alive (used when a creature resets on respawn).</summary>
+    public void Restore() { Health = maxHealth; Dead = false; }
+
     /// <summary>Applies one hit. Returns true if this hit destroyed or killed it.</summary>
     public bool TakeHit(float damage, Vector3 point, Vector3 direction)
     {
