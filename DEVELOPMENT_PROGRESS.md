@@ -2480,6 +2480,21 @@ No area has shadow-casting point or spot lights.
 ### Chapter 1 builder order (full rebuild)
 Interior (M10), Act 2 search, M25, Upper Floor, M26 demodogs, hints, M27, M28, M29, M30, M31, M32, M33, M34, then the M35 audit.
 
+## Session 30: ammo made scarce (owner approved the recommendation)
+
+The chapter now has one ammo box: `VC_AmmoBox1`, with 36 rounds, on the crate beside the revolver in town (Act 3). With the 4 rounds already loaded, that is 40 rounds for the whole chapter. That is enough for every fight after the gun is found if the player aims (about 16 shots for the dogs, 8 hits for the Demogorgon), but not enough to shoot everything, so the bat, flares and Push still matter.
+
+Changes:
+- **Scene:** removed `VC_AmmoBox2` (basement shelf) and the three loot ammo boxes (Creel ground-floor cupboard door, two upper dresser drawers).
+- **Builders:**
+  - The revolver builder no longer places box 2.
+  - Ammo has weight 0 in the random loot table.
+  - The upper dresser's forced drawer now holds flares instead of rounds.
+
+Checked:
+- The audit is clean: only ammo 36, in Hawkins; the Creel House has none.
+- Play Mode with every drawer and door opened: no errors.
+
 ## Audit findings
 
 ### Tooling

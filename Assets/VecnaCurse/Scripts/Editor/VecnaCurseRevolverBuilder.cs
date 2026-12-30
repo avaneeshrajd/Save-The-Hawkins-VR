@@ -189,7 +189,7 @@ public static class VecnaCurseRevolverBuilder
 
         // ---- Ammo boxes ----
         AmmoBox(root, "VC_AmmoBox1", "ch1_ammo1", VecnaCurseSlingshotBuilder.TopAt(new Vector3(414.65f, -2f, 16.95f), -4f));
-        AmmoBox(root, "VC_AmmoBox2", "ch1_ammo2", VecnaCurseSlingshotBuilder.TopAt(new Vector3(412.45f, -1.2f, 13.5f), -4f));
+        // Session 30 tuning: only one ammo box in the chapter (36 rounds, moved beside the revolver in Act 3).
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);

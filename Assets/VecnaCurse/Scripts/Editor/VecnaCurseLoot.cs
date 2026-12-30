@@ -25,7 +25,7 @@ public static class VecnaCurseLoot
     /// <summary>Weights per kind. Scarcity 0 is generous; 1 halves batteries, ammo and medkits and adds empties.</summary>
     public static readonly Dictionary<Kind, float> HouseTable = new Dictionary<Kind, float>
     {
-        { Kind.Battery, 3f }, { Kind.Pebbles, 2f }, { Kind.Flares, 1f }, { Kind.Medkit, 1f }, { Kind.Ammo, 1f }, { Kind.Nothing, 2f },
+        { Kind.Battery, 3f }, { Kind.Pebbles, 2f }, { Kind.Flares, 1f }, { Kind.Medkit, 1f }, { Kind.Ammo, 0f } /* Session 30: ammo is not random loot, only the one box */, { Kind.Nothing, 2f },
     };
 
     [MenuItem("Save The Hawkins/Vecna Curse/Run Milestone 25 Search Setup")]

@@ -247,7 +247,7 @@ public static class VecnaCurseUpperFloorBuilder
         foreach (VCOpenable o in openables)
         {
             if (!Loot.Interior(o, out Vector3 spot, out Transform parent)) continue;
-            Loot.Kind? force = o.name == "Drawer_2_Pivot" ? Loot.Kind.Ammo : (Loot.Kind?)null; // the father kept rounds here
+            Loot.Kind? force = o.name == "Drawer_2_Pivot" ? Loot.Kind.Flares : (Loot.Kind?)null; // Session 30: flares, not rounds (ammo is kept scarce)
             Loot.Fill(parent, o, "upper_dresser_" + o.name, spot, Loot.HouseTable, 0.2f, force);
         }
 
