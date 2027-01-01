@@ -218,7 +218,53 @@ public static class VecnaCurseActsBuilder
         cpso.FindProperty("pendingObjective").stringValue = "Go down to the Creel basement. The gate is in the secret room.";
         cpso.ApplyModifiedPropertiesWithoutUndo();
 
+        StoryLocks(root);
         Save(scene, "Milestone 32: Act 3 tape pieces, tape 4, revolver in town, lights wall, storm pack, rings 7 to 9.");
+    }
+
+    /// <summary>
+    /// Keeps the story in order. The basement gate stays shut until checkpoint 9 (the lights have named it); before, it could
+    /// be crossed in Act 2, which skipped Act 3 and left every later checkpoint unreachable. The revolver, its ammo and the
+    /// tape pieces appear with Act 3 (checkpoint 6), instead of lying on the street from the first minute.
+    /// </summary>
+    internal static void StoryLocks(Transform root)
+    {
+        foreach (string old in new[] { "VC_MemoryGateLock", "VC_Act3Finds" })
+        {
+            Transform t = root.Find(old);
+            if (t != null) Object.DestroyImmediate(t.gameObject);
+        }
+        AudioClip open = AB.Clip("VC_Rift_Open", () => DB.Screech(108, 2.5f, 120f, 600f));
+        Lock(root, "VC_MemoryGateLock", 9, "", new[] { "VC_Portal_MemoryGate", "VC_Portal_MemoryGate_Gate", "VC_Portal_MemoryGate_Glow" }, open,
+            "Something tears open deep under the Creel House.\nThe gate is in the secret room, in the basement.");
+        Lock(root, "VC_Act3Finds", 6, VCRevolver.Item, new[] { "VC_Revolver", "VC_AmmoBox1", "VC_TapePart1", "VC_TapePart2", "VC_TapePart3" }, null, "");
+    }
+
+    static void Lock(Transform root, string name, int checkpoint, string orItem, string[] parts, AudioClip clip, string note)
+    {
+        var g = new GameObject(name);
+        g.transform.SetParent(root, false);
+        var so = new SerializedObject(g.AddComponent<VCPortalGate>());
+        var found = new List<GameObject>();
+        foreach (Transform t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (System.Array.IndexOf(parts, t.name) >= 0 && (t.parent == null || t.parent.name != t.name)) found.Add(t.gameObject); // not a model child of the same name
+        if (found.Count != parts.Length) Debug.LogWarning($"[VecnaCurse] {name}: found {found.Count} of {parts.Length} parts.");
+        var list = so.FindProperty("parts");
+        list.arraySize = found.Count;
+        for (int i = 0; i < found.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = found[i];
+        so.FindProperty("item").stringValue = orItem;
+        so.FindProperty("needCount").intValue = 1;
+        so.FindProperty("needCheckpoint").intValue = checkpoint;
+        so.FindProperty("openNote").stringValue = note;
+        if (clip != null)
+        {
+            AudioSource source = IB.AudioChild(g.transform, "Open");
+            source.clip = clip;
+            source.playOnAwake = false;
+            source.spatialBlend = 0f;
+            so.FindProperty("openSound").objectReferenceValue = source;
+        }
+        so.ApplyModifiedPropertiesWithoutUndo();
     }
 
     // ================= Helpers =================
@@ -251,16 +297,18 @@ public static class VecnaCurseActsBuilder
         grab.throwOnDetach = false;
     }
 
-    /// <summary>A plain wooden crate standing on the ground; returns the middle of its top.</summary>
-    static Vector3 Crate(Transform root, string name, Vector3 at)
+    /// <summary>A slatted wooden crate standing on the ground; returns the middle of its top.</summary>
+    internal static Vector3 Crate(Transform root, string name, Vector3 at)
     {
         Vector3 g = Ground(at, 5f);
-        var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        c.name = name;
-        c.transform.SetParent(root, false);
-        c.transform.position = g + Vector3.up * 0.3f;
-        c.transform.localScale = new Vector3(0.7f, 0.6f, 0.6f);
-        c.GetComponent<Renderer>().sharedMaterial = Loot.Lit("VC_CrateWood", new Color(0.36f, 0.25f, 0.15f));
+        var kit = VecnaCurseCreelInteriorBuilder.PrepareKit();
+        var holder = new GameObject(name, typeof(BoxCollider)).transform;
+        holder.SetParent(root, false);
+        holder.position = g;
+        var box = holder.GetComponent<BoxCollider>();
+        box.center = new Vector3(0f, 0.3f, 0f);
+        box.size = new Vector3(0.7f, 0.6f, 0.6f);
+        VecnaCurseRealmKit.Instance(holder, "Mesh", kit["Crate"], Matrix4x4.Scale(new Vector3(1.13f, 1f, 1f)));
         return g + Vector3.up * 0.6f;
     }
 

@@ -350,6 +350,21 @@ public static class VecnaCurseCreelInteriorBuilder
         Debug.Log($"[VecnaCurse] {label} Creel interior build finished ({Rooms.Length} rooms).");
     }
 
+    /// <summary>Refreshes the merged house meshes from the current kit without touching the scene's objects.</summary>
+    internal static void RefreshMeshes(Scene scene)
+    {
+        Dictionary<string, Material> materials = PrepareMaterials();
+        Dictionary<string, Module> kit = LoadInteriorKit(materials);
+        foreach (var pair in RK.PrepareRealmKit()) if (!kit.ContainsKey(pair.Key)) kit[pair.Key] = pair.Value;
+        themes = BuildThemes(materials);
+        var scratch = new GameObject("VC_Scratch").transform; // takes the colliders the placement code adds
+        var parts = new Dictionary<Material, List<CombineInstance>>();
+        BuildShell(kit, parts, RK.Group(scratch, "Collision"));
+        BuildFurniture(kit, parts, RK.Group(scratch, "Collision2"));
+        Object.DestroyImmediate(scratch.gameObject);
+        RK.RefreshCombined(RK.FindInScene(scene, "VC_InteriorMeshes"), parts, MeshFolder, "VC_Interior_");
+    }
+
     /// <summary>Interior kit with its materials, for other builders that borrow modules (walls, vines, stairs).</summary>
     internal static Dictionary<string, Module> PrepareKit() => LoadInteriorKit(PrepareMaterials());
 

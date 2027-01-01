@@ -60,6 +60,22 @@ public static class VecnaCurseMindscapeBuilder
         Debug.Log("[VecnaCurse] Milestone 9 Mindscape build finished.");
     }
 
+    /// <summary>Refreshes the merged meshes from the current kits without touching the scene's objects.</summary>
+    internal static void RefreshMeshes(Scene scene)
+    {
+        Dictionary<string, Module> realm = RK.PrepareRealmKit();
+        Dictionary<string, Module> interior = VecnaCurseCreelInteriorBuilder.PrepareKit();
+        var scratch = new GameObject("VC_Scratch").transform;
+        var parts = new Dictionary<Material, List<CombineInstance>>();
+        Transform collision = RK.Group(scratch, "Collision");
+        BuildPlatforms(realm, parts, null);
+        BuildArena(scratch, realm, parts, collision);
+        BuildRootsAndTrees(realm, parts);
+        BuildFragments(realm, interior, parts);
+        Object.DestroyImmediate(scratch.gameObject);
+        RK.RefreshCombined(RK.FindInScene(scene, "VC_MS_Meshes"), parts, MeshFolder, "VC_MS_");
+    }
+
     // ---------- Sky ----------
 
     static Material BuildSky()
@@ -106,6 +122,9 @@ public static class VecnaCurseMindscapeBuilder
     {
         RK.Add(parts, realm["Platform_Arena"], RK.Place(Vector3.zero, 0f));
         RK.Add(parts, realm["Platform_Small"], RK.Place(IslandCentre, 40f));
+        float deck0 = IslandCentre.z + IslandRadius - 0.6f, deck1 = -ArenaRadius + 0.6f;
+        RK.Add(parts, realm["Bridge_Root"], Matrix4x4.TRS(new Vector3(0f, 0f, deck0), Quaternion.identity, new Vector3(1f, 1f, (deck1 - deck0) / 10f)));
+        if (collision == null) return; // mesh refresh: the floor colliders in the scene stay as they are
         AddDiscCollider(collision, "ArenaFloor", Vector3.zero, ArenaRadius, "VC_MS_ArenaFloor");
         AddDiscCollider(collision, "IslandFloor", IslandCentre, IslandRadius, "VC_MS_IslandFloor");
 
@@ -113,7 +132,6 @@ public static class VecnaCurseMindscapeBuilder
         float z0 = IslandCentre.z + IslandRadius - 0.6f;
         float z1 = -ArenaRadius + 0.6f;
         float length = z1 - z0;
-        RK.Add(parts, realm["Bridge_Root"], Matrix4x4.TRS(new Vector3(0f, 0f, z0), Quaternion.identity, new Vector3(1f, 1f, length / 10f)));
         RK.AddBox(collision, "BridgeDeck", new Vector3(0f, -0.15f, (z0 + z1) * 0.5f), Quaternion.identity, new Vector3(2.0f, 0.3f, length));
     }
 

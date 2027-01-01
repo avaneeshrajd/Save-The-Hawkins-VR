@@ -13,12 +13,11 @@ public static class VecnaCurseVineTrapBuilder
 {
     const string ScenePath = "Assets/Save The Hawkins/Scenes/Vecna Curse.unity";
     const string PrefabPath = "Assets/VecnaCurse/Prefabs/Chapter1/VC_VineTrap.prefab";
-    const string Flesh = "Assets/VecnaCurse/Materials/UpsideDown/VC_UD_CreelVineFlesh.mat";
 
     static readonly Vector3[] Spots =
     {
         new Vector3(-2.5f, 0f, -598f), new Vector3(2.8f, 0f, -618f), new Vector3(-1.5f, 0f, -652f),
-        new Vector3(3.2f, 0f, -675f), new Vector3(-2.8f, 0f, -695f), new Vector3(421.5f, -4f, 11.2f),
+        new Vector3(3.2f, 0f, -675f), new Vector3(-2.8f, 0f, -695f), new Vector3(424.6f, -4f, 15f), // memory room corner, clear of the way to the gate
     };
 
     [MenuItem("Save The Hawkins/Vecna Curse/Run Milestone 28 Vine Trap Setup")]
@@ -46,15 +45,14 @@ public static class VecnaCurseVineTrapBuilder
 
     static GameObject Prefab()
     {
-        Material flesh = AssetDatabase.LoadAssetAtPath<Material>(Flesh);
         var root = new GameObject("VC_VineTrap");
         var health = root.AddComponent<VCDamageable>();
         var hso = new SerializedObject(health);
         hso.FindProperty("maxHealth").floatValue = 45f;
         hso.ApplyModifiedPropertiesWithoutUndo();
 
-        var patch = Prim(root.transform, PrimitiveType.Cylinder, "Patch", new Vector3(0f, 0.005f, 0f), new Vector3(1.7f, 0.006f, 1.7f), flesh);
-        patch.localRotation = Quaternion.identity;
+        var kit = VecnaCurseRealmKit.PrepareRealmKit();
+        VecnaCurseRealmKit.Instance(root.transform, "Patch", kit["TrapPatch"], Matrix4x4.Translate(new Vector3(0f, 0.005f, 0f)));
 
         var vines = new GameObject("Vines").transform;
         vines.SetParent(root.transform, false);
@@ -75,7 +73,8 @@ public static class VecnaCurseVineTrapBuilder
                 seg.SetParent(parent, false);
                 seg.localPosition = s == 0 ? Vector3.zero : new Vector3(0f, len, 0f);
                 seg.localRotation = Quaternion.Euler(14f, 25f, 0f); // curl in and round
-                Prim(seg, PrimitiveType.Cylinder, "Mesh", new Vector3(0f, len * 0.5f, 0f), new Vector3(thick, len * 0.5f, thick), flesh);
+                // The kit segment is 1 m tall and about 1 m across; slightly long, so the joints overlap.
+                VecnaCurseRealmKit.Instance(seg, "Mesh", kit["TrapVine"], Matrix4x4.Scale(new Vector3(thick, len * 1.08f, thick)));
                 parent = seg;
                 thick *= 0.82f;
                 len *= 0.92f;
@@ -104,19 +103,5 @@ public static class VecnaCurseVineTrapBuilder
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
         Object.DestroyImmediate(root);
         return prefab;
-    }
-
-    static Transform Prim(Transform parent, PrimitiveType type, string name, Vector3 pos, Vector3 scale, Material mat)
-    {
-        var p = GameObject.CreatePrimitive(type);
-        p.name = name;
-        Object.DestroyImmediate(p.GetComponent<Collider>());
-        p.transform.SetParent(parent, false);
-        p.transform.localPosition = pos;
-        p.transform.localScale = scale;
-        var r = p.GetComponent<Renderer>();
-        r.sharedMaterial = mat;
-        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        return p.transform;
     }
 }

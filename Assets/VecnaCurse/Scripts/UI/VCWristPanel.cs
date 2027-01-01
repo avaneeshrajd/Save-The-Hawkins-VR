@@ -71,6 +71,8 @@ public class VCWristPanel : MonoBehaviour
     Vector3 panelScale;
     float open, alert, objectiveTime, lastTap = -9f;
     bool unseen, reminded, forcedTag, fingerAway = true;
+    const float TagSeconds = 8f;
+    float tagSince = -99f;
 
     /// <summary>True while the watch is turned toward the player's eyes.</summary>
     public static bool Raised { get; private set; }
@@ -138,6 +140,7 @@ public class VCWristPanel : MonoBehaviour
     {
         if (tagText != null) tagText.text = text;
         forcedTag = true;
+        tagSince = Time.time;
     }
 
     /// <summary>Redraws the objective with the current hint under it; with alert, also beeps and floats "HINT".</summary>
@@ -161,6 +164,7 @@ public class VCWristPanel : MonoBehaviour
         reminded = false;
         objectiveTime = Time.time;
         if (!forcedTag && tagText != null) tagText.text = "NEW OBJECTIVE\nCHECK WATCH";
+        tagSince = Time.time;
         if (beep != null) beep.Play();
         VCHaptics.Pulse(0.4f, 0.12f);
     }
@@ -198,7 +202,8 @@ public class VCWristPanel : MonoBehaviour
         // Floating tag over the wrist until the player looks.
         if (tagGroup != null)
         {
-            bool tagOn = (unseen || forcedTag) && !show;
+            // Shown for a few seconds only (and again with the reminder beep), so it does not cover the view for minutes.
+            bool tagOn = (unseen || forcedTag) && !show && Time.time - tagSince < TagSeconds;
             tagGroup.alpha = Mathf.MoveTowards(tagGroup.alpha, tagOn ? 1f : 0f, Time.deltaTime * 4f);
             if (tagGroup.alpha > 0f)
             {
@@ -209,6 +214,7 @@ public class VCWristPanel : MonoBehaviour
         if (unseen && !reminded && Time.time - objectiveTime > reminderSeconds)
         {
             reminded = true;
+            tagSince = Time.time;
             alert = 4f;
             if (beep != null) beep.Play();
             VCHaptics.Pulse(0.4f, 0.12f);

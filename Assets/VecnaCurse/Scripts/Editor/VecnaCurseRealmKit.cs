@@ -185,7 +185,7 @@ internal static class VecnaCurseRealmKit
     {
         if (!HB.ConfigureModel(RealmsModelPath, RealmMaterials())) return null;
         return LoadKit(RealmsModelPath, "Gate", "ClockFace", "Platform_Arena", "Platform_Small", "Bridge_Root", "Bridge_Planks",
-            "GiantTree_A", "GiantTree_B", "RootArch", "VineCarpet", "VeinPatch", "CrackGlow", "Pedestal", "Rock_A", "Rock_B", "Plank");
+            "GiantTree_A", "GiantTree_B", "RootArch", "VineCarpet", "VeinPatch", "CrackGlow", "Pedestal", "Rock_A", "Rock_B", "Plank", "TrapPatch", "TrapVine");
     }
 
     internal static Matrix4x4 Place(Vector3 position, float yaw, float scale = 1f)
@@ -244,6 +244,38 @@ internal static class VecnaCurseRealmKit
             renderers[pair.Key] = renderer;
         }
         return renderers;
+    }
+
+    /// <summary>
+    /// Rewrites the merged meshes of an area in place after its kit changed: same assets, so every renderer in the scene
+    /// keeps its links. Materials that are new to the area get a renderer under <paramref name="group"/>.
+    /// </summary>
+    internal static void RefreshCombined(Transform group, Dictionary<Material, List<CombineInstance>> parts, string meshFolder, string prefix)
+    {
+        long triangles = 0;
+        foreach (var pair in parts)
+        {
+            string name = prefix + pair.Key.name.Replace("VC_", "");
+            string path = $"{meshFolder}/{name}Mesh.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (existing == null)
+            {
+                WriteCombined(group, new Dictionary<Material, List<CombineInstance>> { [pair.Key] = pair.Value }, meshFolder, prefix);
+                Debug.Log($"[Rebuild] {name}: new surface");
+                continue;
+            }
+            int vertices = 0;
+            foreach (CombineInstance part in pair.Value) vertices += part.mesh.vertexCount;
+            var mesh = new Mesh { indexFormat = vertices < 65000 ? UnityEngine.Rendering.IndexFormat.UInt16 : UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.CombineMeshes(pair.Value.ToArray(), true, true);
+            mesh.RecalculateBounds();
+            mesh.name = name + "Mesh";
+            triangles += mesh.GetIndexCount(0) / 3;
+            EditorUtility.CopySerialized(mesh, existing);
+            EditorUtility.SetDirty(existing);
+            Object.DestroyImmediate(mesh);
+        }
+        Debug.Log($"[Rebuild] {prefix}: {parts.Count} merged meshes refreshed, {triangles:N0} triangles");
     }
 
     /// <summary>One module as its own renderer (for pieces that move, or need their own component).</summary>

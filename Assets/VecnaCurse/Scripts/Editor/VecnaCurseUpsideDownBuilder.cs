@@ -84,6 +84,20 @@ public static class VecnaCurseUpsideDownBuilder
         Debug.Log("[VecnaCurse] Milestone 8 Upside Down build finished.");
     }
 
+    /// <summary>Refreshes the merged meshes from the current kits without touching the scene's objects.</summary>
+    internal static void RefreshMeshes(Scene scene)
+    {
+        Dictionary<string, Module> realm = RK.PrepareRealmKit();
+        Dictionary<string, Module> interior = VecnaCurseCreelInteriorBuilder.PrepareKit();
+        var scratch = new GameObject("VC_Scratch").transform;
+        var parts = new Dictionary<Material, List<CombineInstance>>();
+        Transform collision = RK.Group(scratch, "Collision");
+        PlaceGrowth(realm, interior, parts, collision);
+        BuildRavine(realm, parts, scratch, collision);
+        Object.DestroyImmediate(scratch.gameObject);
+        RK.RefreshCombined(RK.FindInScene(scene, "VC_UD_Meshes"), parts, MeshFolder, "VC_UD_");
+    }
+
     // ---------- Sky ----------
 
     static Material BuildSky()

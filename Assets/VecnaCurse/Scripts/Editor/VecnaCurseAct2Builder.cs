@@ -62,9 +62,9 @@ public static class VecnaCurseAct2Builder
         {
             Material m = AssetDatabase.LoadAssetAtPath<Material>(MatDir + "/" + n + ".mat");
             if (m == null) continue;
-            Color c = new Color(0.62f, 0.44f, 0.3f, m.GetColor("_BaseColor").a);
+            Color c = new Color(0.95f, 0.6f, 0.4f, m.GetColor("_BaseColor").a) /* the map is a dark grey-brown: push it to warm walnut */;
             m.SetColor("_BaseColor", c);
-            m.SetFloat("_Smoothness", 0.25f);
+            m.SetFloat("_Smoothness", 0.12f);
             EditorUtility.SetDirty(m);
         }
         foreach (string d in new[] { "Door_CL", "Door_CR", "Door_OL", "Door_OR" })
@@ -73,7 +73,7 @@ public static class VecnaCurseAct2Builder
         // Dresser in the clock room under the big round wall clock; five drawers and two side doors. Its own
         // texture is only a mask, so it uses the cupboard's wood map, tinted walnut.
         Material dresserWood = Lit("VC_Dresser", Src + "cupboard/textures/table_1_Base_Color.jpg", Src + "cupboard/textures/table_1_Normal_OpenGL.jpg", 0.25f);
-        dresserWood.SetColor("_BaseColor", new Color(0.55f, 0.36f, 0.22f));
+        dresserWood.SetColor("_BaseColor", new Color(0.9f, 0.56f, 0.37f));
         EditorUtility.SetDirty(dresserWood);
         Transform dresser = Place(root, "VC_Dresser", new Vector3(X + 4f, 0f, 16f - 0.12f - 0.36f), 180f, new Dictionary<string, Material>
         {

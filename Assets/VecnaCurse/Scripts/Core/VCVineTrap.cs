@@ -15,8 +15,10 @@ public class VCVineTrap : MonoBehaviour
 {
     [SerializeField] private float radius = 0.9f;
     [SerializeField] private float holdRadius = 0.25f;
-    [SerializeField] private float damagePerSecond = 4f;
+    [SerializeField] private float damagePerSecond = 2.5f;
     [SerializeField] private float rearmSeconds = 25f;
+    [Tooltip("The vines let go at this health: a trap hurts and delays, but never kills on its own.")]
+    [SerializeField] private float mercyHealth = 15f;
     [SerializeField] private Transform vines;
     [SerializeField] private Collider body;
     [SerializeField] private AudioSource sound;
@@ -67,7 +69,7 @@ public class VCVineTrap : MonoBehaviour
         if (!Holding)
         {
             rise = Mathf.MoveTowards(rise, 0f, dt * 1.5f);
-            bool armed = Time.time >= rearmAt && !AnyHolding;
+            bool armed = Time.time >= rearmAt && !AnyHolding && VCPlayerState.Health > mercyHealth;
             bool feetLow = Mathf.Abs(head.position.y - transform.position.y) < 2.3f;
             if (armed && feetLow && d < radius) Grab();
         }
@@ -89,6 +91,7 @@ public class VCVineTrap : MonoBehaviour
                 origin.transform.position += pull;
                 if (player != null) player.enabled = true;
             }
+            if (VCPlayerState.Health <= mercyHealth) { Release(); return; }
             tick += dt;
             if (tick >= 0.5f) { tick = 0f; VCPlayerHealth.Damage(damagePerSecond * 0.5f); VCHaptics.Pulse(0.35f, 0.08f); }
         }

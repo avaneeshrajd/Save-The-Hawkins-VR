@@ -67,6 +67,13 @@ def add_path_tube(bm, points, radius_start, radius_end, sides, slot=0):
 
 def finish(obj, bm):
     bm.normal_update()
+    bm.normal_update()
+    uv = bm.loops.layers.uv.verify()
+    for f in bm.faces:                                              # box-mapped, one metre per UV unit
+        ax = max(range(3), key=lambda i: abs(f.normal[i]))
+        for loop in f.loops:
+            c = loop.vert.co
+            loop[uv].uv = (c.x, c.y) if ax == 2 else (c.y, c.z) if ax == 0 else (c.x, c.z)
     bm.to_mesh(obj.data)
     bm.free()
     obj.data.update()

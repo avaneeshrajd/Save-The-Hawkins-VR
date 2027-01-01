@@ -18,6 +18,7 @@ public class VCCollectableMarker : MonoBehaviour
     MaterialPropertyBlock block;
     float fade = 1f, flash, appear;
     bool collected;
+    static Transform head;
 
     void Awake() { block = new MaterialPropertyBlock(); }
 
@@ -52,7 +53,17 @@ public class VCCollectableMarker : MonoBehaviour
         if (spin != null) spin.Rotate(0f, (collected ? 220f : 50f) * Time.deltaTime, 0f, Space.Self);
         float pulse = 0.75f + 0.25f * Mathf.Sin(Time.time * 3f);
         Color c = Color.Lerp(colour, Color.white, flash) * (pulse + flash) * fade * appear;
-        c.a = fade * appear;
+        // Standing in the light column filled the whole view with yellow: fade it out close to the head.
+        if (head == null && Camera.main != null) head = Camera.main.transform;
+        float near = 1f;
+        if (head != null)
+        {
+            Vector3 d = head.position - transform.position;
+            d.y = 0f;
+            near = Mathf.Lerp(0.06f, 1f, Mathf.InverseLerp(0.6f, 1.9f, d.magnitude));
+        }
+        c *= near;
+        c.a = fade * appear * near;
         block.SetColor(BaseColorId, c);
         foreach (Renderer r in glows) if (r != null) r.SetPropertyBlock(block);
     }

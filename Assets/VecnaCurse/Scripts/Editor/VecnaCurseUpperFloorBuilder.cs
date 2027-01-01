@@ -257,33 +257,53 @@ public static class VecnaCurseUpperFloorBuilder
 
     // ---------- Bathroom ----------
 
+    const string BathroomModel = "Assets/VecnaCurse/Environments/CreelHouse/CreelBathroom.fbx";
+
+    /// <summary>Puts the Tub, Sink or Toilet mesh (Tools/Blender/creel_bathroom.py) on a fitting, replacing what it showed before.</summary>
+    internal static void Fitting(Transform holder, string mesh)
+    {
+        for (int i = holder.childCount - 1; i >= 0; i--) Object.DestroyImmediate(holder.GetChild(i).gameObject);
+        var materials = new Dictionary<string, Material>
+        {
+            ["VC_Enamel"] = Loot.Lit("VC_Enamel", new Color(0.78f, 0.76f, 0.7f)),
+            ["VC_CastIron"] = Loot.Lit("VC_CastIron", new Color(0.12f, 0.11f, 0.1f)),
+            ["VC_TubWater"] = Loot.Lit("VC_TubWater", new Color(0.12f, 0.09f, 0.06f)),
+            ["VC_Chrome"] = Loot.Lit("VC_Chrome", new Color(0.55f, 0.55f, 0.56f)),
+            ["VC_ToiletSeat"] = Loot.Lit("VC_ToiletSeat", new Color(0.25f, 0.15f, 0.08f)),
+            ["VC_ToiletTank"] = Loot.Lit("VC_ToiletTank", new Color(0.26f, 0.16f, 0.09f)),
+        };
+        if (!VecnaCurseHawkinsBuilder.ConfigureModel(BathroomModel, materials)) return;
+        var model = AssetDatabase.LoadAssetAtPath<GameObject>(BathroomModel);
+        foreach (MeshFilter filter in model.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (filter.name != mesh) continue;
+            var go = new GameObject(mesh + "Mesh", typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(holder, false);
+            go.transform.localPosition = filter.transform.position;
+            go.transform.localRotation = filter.transform.rotation;
+            go.transform.localScale = filter.transform.lossyScale;
+            go.GetComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+            var r = go.GetComponent<MeshRenderer>();
+            r.sharedMaterials = filter.GetComponent<MeshRenderer>().sharedMaterials;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return;
+        }
+        Debug.LogError($"[VecnaCurse] {mesh} missing from {BathroomModel}");
+    }
+
     static void Bathroom(Transform root, AudioClip creak)
     {
         var room = new GameObject("Bathroom").transform;
         room.SetParent(root, false);
-        Material enamel = Loot.Lit("VC_Enamel", new Color(0.78f, 0.76f, 0.7f));
-        Material stain = Loot.Lit("VC_EnamelStain", new Color(0.42f, 0.33f, 0.22f));
         Material iron = Loot.Lit("VC_CastIron", new Color(0.12f, 0.11f, 0.1f));
-        Material water = Loot.Lit("VC_TubWater", new Color(0.12f, 0.09f, 0.06f));
         Material chrome = Loot.Lit("VC_Chrome", new Color(0.55f, 0.55f, 0.56f));
 
         // Clawfoot tub along the back wall, half full of dark water.
         var tub = new GameObject("VC_Tub", typeof(BoxCollider)).transform;
         tub.SetParent(room, false);
         tub.position = new Vector3(X + 3f, U, 14f - WallT - 0.42f);
-        const float tw = 1.6f, td = 0.72f, th = 0.6f, lift = 0.1f, t = 0.05f;
-        Prim(tub, PrimitiveType.Cube, "Floor", new Vector3(0f, lift + t * 0.5f, 0f), new Vector3(tw - 0.1f, t, td - 0.1f), enamel);
-        Prim(tub, PrimitiveType.Cube, "SideF", new Vector3(0f, lift + th * 0.5f, -td * 0.5f + t * 0.5f), new Vector3(tw, th, t), enamel);
-        Prim(tub, PrimitiveType.Cube, "SideB", new Vector3(0f, lift + th * 0.5f, td * 0.5f - t * 0.5f), new Vector3(tw, th, t), enamel);
-        Prim(tub, PrimitiveType.Cube, "EndL", new Vector3(-tw * 0.5f + t * 0.5f, lift + th * 0.5f, 0f), new Vector3(t, th, td), enamel);
-        Prim(tub, PrimitiveType.Cube, "EndR", new Vector3(tw * 0.5f - t * 0.5f, lift + th * 0.5f, 0f), new Vector3(t, th, td), enamel);
-        Prim(tub, PrimitiveType.Cube, "RimF", new Vector3(0f, lift + th, -td * 0.5f + t * 0.5f), new Vector3(tw + 0.04f, 0.03f, t + 0.03f), enamel);
-        Prim(tub, PrimitiveType.Cube, "RimB", new Vector3(0f, lift + th, td * 0.5f - t * 0.5f), new Vector3(tw + 0.04f, 0.03f, t + 0.03f), enamel);
-        Prim(tub, PrimitiveType.Cube, "Stain", new Vector3(0f, lift + th * 0.55f, -td * 0.5f + t - 0.0005f), new Vector3(tw * 0.6f, 0.08f, 0.001f), stain);
-        Prim(tub, PrimitiveType.Cube, "Water", new Vector3(0f, lift + th * 0.45f, 0f), new Vector3(tw - 0.1f, 0.005f, td - 0.1f), water);
-        foreach (Vector3 foot in new[] { new Vector3(-0.65f, 0f, -0.25f), new Vector3(0.65f, 0f, -0.25f), new Vector3(-0.65f, 0f, 0.25f), new Vector3(0.65f, 0f, 0.25f) })
-            Prim(tub, PrimitiveType.Sphere, "Foot", foot + Vector3.up * 0.06f, new Vector3(0.08f, 0.12f, 0.08f), iron);
-        Prim(tub, PrimitiveType.Cylinder, "Tap", new Vector3(tw * 0.5f - 0.12f, lift + th + 0.1f, td * 0.5f - 0.06f), new Vector3(0.03f, 0.08f, 0.03f), chrome);
+        const float tw = 1.6f, td = 0.72f, th = 0.6f, lift = 0.1f;
+        Fitting(tub, "Tub");
         var tubCol = tub.GetComponent<BoxCollider>();
         tubCol.center = new Vector3(0f, (lift + th) * 0.5f, 0f);
         tubCol.size = new Vector3(tw, lift + th, td);
@@ -292,10 +312,7 @@ public static class VecnaCurseUpperFloorBuilder
         var sink = new GameObject("VC_Sink", typeof(BoxCollider)).transform;
         sink.SetParent(room, false);
         sink.position = new Vector3(X + 3.4f, U, 10f + WallT + 0.25f);
-        Prim(sink, PrimitiveType.Cylinder, "Pedestal", new Vector3(0f, 0.38f, 0f), new Vector3(0.14f, 0.38f, 0.14f), enamel);
-        Prim(sink, PrimitiveType.Cube, "Basin", new Vector3(0f, 0.8f, 0f), new Vector3(0.55f, 0.12f, 0.42f), enamel);
-        Prim(sink, PrimitiveType.Cube, "Bowl", new Vector3(0f, 0.861f, 0f), new Vector3(0.42f, 0.002f, 0.3f), stain);
-        Prim(sink, PrimitiveType.Cylinder, "Tap", new Vector3(0f, 0.92f, -0.17f), new Vector3(0.025f, 0.06f, 0.025f), chrome);
+        Fitting(sink, "Sink");
         var sinkCol = sink.GetComponent<BoxCollider>();
         sinkCol.center = new Vector3(0f, 0.43f, 0f);
         sinkCol.size = new Vector3(0.55f, 0.86f, 0.42f);
@@ -305,10 +322,7 @@ public static class VecnaCurseUpperFloorBuilder
         var toilet = new GameObject("VC_Toilet", typeof(BoxCollider)).transform;
         toilet.SetParent(room, false);
         toilet.SetPositionAndRotation(new Vector3(X + 5f - WallT - 0.32f, U, 12.85f), Quaternion.Euler(0f, -90f, 0f));
-        Prim(toilet, PrimitiveType.Cylinder, "Base", new Vector3(0f, 0.2f, 0.05f), new Vector3(0.24f, 0.2f, 0.3f), enamel);
-        Prim(toilet, PrimitiveType.Cylinder, "Seat", new Vector3(0f, 0.41f, 0.08f), new Vector3(0.36f, 0.015f, 0.44f), Loot.Lit("VC_ToiletSeat", new Color(0.25f, 0.15f, 0.08f)));
-        Prim(toilet, PrimitiveType.Cube, "Tank", new Vector3(0f, 1.75f, -0.24f), new Vector3(0.42f, 0.24f, 0.18f), Loot.Lit("VC_ToiletTank", new Color(0.26f, 0.16f, 0.09f)));
-        Prim(toilet, PrimitiveType.Cylinder, "Pipe", new Vector3(0f, 1.05f, -0.24f), new Vector3(0.035f, 0.62f, 0.035f), chrome);
+        Fitting(toilet, "Toilet");
         var toCol = toilet.GetComponent<BoxCollider>();
         toCol.center = new Vector3(0f, 0.22f, 0.05f);
         toCol.size = new Vector3(0.4f, 0.44f, 0.6f);

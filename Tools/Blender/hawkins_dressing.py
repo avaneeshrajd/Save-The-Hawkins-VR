@@ -16,6 +16,9 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vc_mesh  # noqa: E402
+
 args = sys.argv[sys.argv.index('--') + 1:]
 root = args[0]
 preview = args[1] if len(args) > 1 else None
@@ -83,6 +86,12 @@ def add_ring(bm, centre, radius, thickness, segments, slot):
 
 def finish(obj, bm):
     bm.normal_update()
+    uv = bm.loops.layers.uv.new('UVMap')
+    for f in bm.faces:
+        ax = max(range(3), key=lambda i: abs(f.normal[i]))
+        for loop in f.loops:
+            c = loop.vert.co
+            loop[uv].uv = (c.x, c.y) if ax == 2 else (c.y, c.z) if ax == 0 else (c.x, c.z)
     bm.to_mesh(obj.data)
     bm.free()
     obj.data.update()
@@ -131,30 +140,52 @@ def build_bicycle():
 
 
 def build_telephone_pole():
-    wood = material('VC_PoleWood', (0.16, 0.11, 0.07))
-    porcelain = material('VC_Insulator', (0.5, 0.5, 0.48))
-    obj = new_object('TelephonePole', [wood, porcelain])
-    bm = bmesh.new()
-    add_tube(bm, (0, 0, 0), (0, 0, 9.0), 0.13, 6, 0, cap=True)
-    add_box(bm, (0, 0, 8.6), (2.2, 0.12, 0.12), 0)  # Crossbar across X; wires run along Y.
+    wood, glaze, steel = 'VC_PoleWood', 'VC_Insulator', 'VC_PoleWood'
+    p = vc_mesh.Part('TelephonePole', bevel=0.008)
+    p.tube(wood, [(0, -0.1, 0), (0.02, 3, 0.01), (-0.01, 6, -0.01), (0, 9.0, 0)], 0.15, 0.11, 12, steps=2, lumps=0.03)
+    p.box_c(wood, (0, 8.6, 0.0), (2.2, 0.12, 0.11))                     # crossbar across X; wires run along Z
+    for x in (-1, 1):
+        p.box_c(wood, (x * 0.35, 8.36, 0.07), (0.78, 0.045, 0.02), roll=x * 33)
     for x in (-0.95, 0.0, 0.95):
-        add_box(bm, (x, 0, 8.72), (0.07, 0.07, 0.14), 1)
-    finish(obj, bm)
+        p.lathe(glaze, (x, 8.64, 0), [(0.02, 0), (0.02, 0.03), (0.05, 0.035), (0.05, 0.06), (0.03, 0.075), (0.042, 0.085), (0.04, 0.12), (0.022, 0.15)], 10)
+    for k in range(9):                                                  # climbing steps
+        side = -1 if k % 2 else 1
+        y = 2.6 + k * 0.5
+        p.tube(steel, [(side * 0.1, y, 0), (side * 0.26, y + 0.005, 0), (side * 0.265, y + 0.035, 0)], 0.009, 0.009, 5)
+    p.finish()
 
 
 def build_road_barrier():
-    white = material('VC_BarrierWhite', (0.75, 0.75, 0.72))
-    red = material('VC_BarrierRed', (0.6, 0.06, 0.05))
-    obj = new_object('RoadBarrier', [white, red])
-    bm = bmesh.new()
-    for x in (-1.1, 1.1):
-        for y in (-0.25, 0.25):
-            add_box(bm, (x, y * 0.5, 0.5), (0.06, 0.06, 1.0), 0)
-    for index, z in enumerate((0.55, 0.85)):
-        for segment in range(4):
-            x = -0.975 + segment * 0.65
-            add_box(bm, (x, 0, z), (0.65, 0.04, 0.18), 1 if (segment + index) % 2 == 0 else 0)
-    finish(obj, bm)
+    """Two-rail wooden barricade with slanted red bands, on splayed A legs."""
+    white, red = 'VC_BarrierWhite', 'VC_BarrierRed'
+    p = vc_mesh.Part('RoadBarrier', bevel=0.006)
+    p.slot(white)
+    p.slot(red)
+    for x in (-1.0, 1.0):
+        for z in (-1, 1):
+            p.box_c(white, (x, 0.5, z * 0.15), (0.085, 1.06, 0.035), pitch=-z * 16)
+        p.box_c(white, (x, 0.3, 0), (0.06, 0.07, 0.4))
+        for y in (0.55, 0.85):                                          # bolts
+            p.lathe(white, (x, y, 0.0), [(0.012, -0.012), (0.012, 0.012)], 6)
+    bands, half, slant = 8, 1.3, 0.09
+    for y, h in ((0.57, 0.19), (0.87, 0.19)):
+        front, back = [], []
+        for k in range(bands + 1):
+            x = -half + 2 * half * k / bands
+            s0 = 0 if k in (0, bands) else slant
+            for z, store in ((0.055, front), (0.03, back)):
+                store.append((p.bm.verts.new(vc_mesh.B(x - s0, y - h / 2, z)), p.bm.verts.new(vc_mesh.B(x + s0, y + h / 2, z))))
+        for k in range(bands):
+            mat = red if k % 2 else white
+            (a0, a1), (b0, b1), (c0, c1), (d0, d1) = front[k], front[k + 1], back[k], back[k + 1]
+            faces = [p.bm.faces.new(q) for q in ((a0, b0, b1, a1), (d0, c0, c1, d1), (a1, b1, d1, c1), (b0, a0, c0, d0))]
+            if k == 0:
+                faces.append(p.bm.faces.new((c0, a0, a1, c1)))
+            if k == bands - 1:
+                faces.append(p.bm.faces.new((b0, d0, d1, b1)))
+            p._paint(faces, mat)
+    bmesh.ops.recalc_face_normals(p.bm, faces=list(p.bm.faces))
+    p.finish()
 
 
 def build_flasher_lamp():
@@ -191,30 +222,10 @@ build_road_barrier()
 build_flasher_lamp()
 build_leaf_cluster()
 
-bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.fbx(
-    filepath=OUT, use_selection=True, object_types={'MESH'},
-    apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True,
-    axis_forward='-Z', axis_up='Y', mesh_smooth_type='FACE',
-    use_mesh_modifiers=False, bake_anim=False, path_mode='STRIP', embed_textures=False)
+vc_mesh.export(OUT)
 
 if preview:
-    scene = bpy.context.scene
-    scene.render.engine = 'BLENDER_WORKBENCH'
-    scene.display.shading.light = 'STUDIO'
-    scene.display.shading.color_type = 'MATERIAL'
-    scene.render.resolution_x, scene.render.resolution_y = 900, 450
-    scene.render.image_settings.file_format = 'PNG'
-    x = 0.0
-    for name in ('Sedan', 'Bicycle', 'RoadBarrier', 'TelephonePole', 'FlasherLamp', 'LeafCluster'):
-        o = bpy.data.objects[name]
-        o.location.x = x
-        x += max(o.dimensions.x, 1.0) + 1.5
-    cam = bpy.data.objects.new('preview', bpy.data.cameras.new('preview'))
-    scene.collection.objects.link(cam)
-    scene.camera = cam
-    centre = Vector((x / 2 - 1, 0, 2))
-    cam.location = centre + Vector((4, -16, 5))
-    cam.rotation_euler = (centre - cam.location).to_track_quat('-Z', 'Y').to_euler()
-    scene.render.filepath = os.path.join(preview, 'dressing.png')
-    bpy.ops.render.render(write_still=True)
+    vc_mesh.preview.root = root
+    vc_mesh.preview(os.path.join(preview, 'dressing.jpg'), {
+        'VC_BarrierWhite': ('PaintWood', (1, 1, 0.96)), 'VC_BarrierRed': ('PaintWood', (0.85, 0.12, 0.1)),
+        'VC_PoleWood': ('Bark', (0.45, 0.34, 0.25))}, columns=3)

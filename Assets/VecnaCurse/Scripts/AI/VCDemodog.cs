@@ -44,6 +44,7 @@ public class VCDemodog : MonoBehaviour
     [Header("Attack")]
     [SerializeField] private float lungeRange = 3.2f;
     [SerializeField] private float biteRange = 1.5f;
+    const float LandingGap = 1.2f;
     [SerializeField] private float biteDamage = 12f;
     [SerializeField] private float lungeTime = 0.45f;
     [SerializeField] private float lungeCooldown = 2f;
@@ -299,7 +300,7 @@ public class VCDemodog : MonoBehaviour
             return;
         }
         state = State.Chase;
-        Move(runSpeed, feet, 1.1f);
+        Move(runSpeed, feet, 1.45f);
         if (dist < lungeRange && dist > 0.8f && cooldown <= 0f && sees) StartLeap(feet);
     }
 
@@ -335,7 +336,7 @@ public class VCDemodog : MonoBehaviour
     {
         leapFrom = transform.position;
         Vector3 dir = Flat(feet - leapFrom).normalized;
-        leapTo = feet - dir * 0.7f;
+        leapTo = feet - dir * LandingGap; // stop short, or the dog's head ends up inside the player's view
         if (NavMesh.SamplePosition(leapTo, out NavMeshHit hit, 1.5f, NavMesh.AllAreas)) leapTo = hit.position;
         agent.updatePosition = false;
         if (agent.isOnNavMesh) agent.isStopped = true;

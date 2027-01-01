@@ -5,7 +5,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 /// <summary>
-/// The flare belt on the left of the chest. While the player has flares a flare shows strapped there; grabbing
+/// The flare belt at the left of the waist, out of the way of a downward look. While the player has flares a flare shows strapped there; grabbing
 /// it takes one flare and puts a live <see cref="VCFlare"/> in that hand. Lives under the XR Origin and follows
 /// the head's facing.
 /// </summary>
@@ -59,7 +59,7 @@ public class VCFlareBelt : MonoBehaviour
             {
                 flat.Normalize();
                 Vector3 right = Vector3.Cross(Vector3.up, flat);
-                transform.SetPositionAndRotation(head.position - right * 0.13f + flat * 0.1f + Vector3.down * 0.38f,
+                transform.SetPositionAndRotation(head.position - right * 0.19f + flat * 0.02f + Vector3.down * 0.47f,
                     Quaternion.LookRotation(flat, Vector3.up));
             }
         }
